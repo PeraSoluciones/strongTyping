@@ -57,7 +57,12 @@ export function updateStats(map: StatsMap, strokes: Keystroke[]): StatsMap {
   for (const stroke of strokes) {
     const expected = stroke.expected.toLowerCase()
     const error = !stroke.correct
-    const latencyMs = stroke.correct && stroke.latencyMs <= MAX_LATENCY_MS ? stroke.latencyMs : null
+    // La primera pulsación de cada captura tiene latencia 0 (no hay tecla previa):
+    // no es una muestra de latencia, aunque el sample y el error sí cuentan.
+    const latencyMs =
+      stroke.correct && stroke.latencyMs > 0 && stroke.latencyMs <= MAX_LATENCY_MS
+        ? stroke.latencyMs
+        : null
 
     next[expected] = recordSample(next[expected], expected, error, latencyMs)
 

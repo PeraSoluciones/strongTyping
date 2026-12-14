@@ -134,6 +134,29 @@ describe('updateStats', () => {
     expect(map['ñá']).toEqual({ id: 'ñá', emaLatency: 100, emaError: 0, samples: 1 })
   })
 
+  it('ignora las latencias de 0 ms para no sesgar emaLatency', () => {
+    const base = updateStats({}, [stroke('a', { latencyMs: 200 })])
+    const map = updateStats(base, [
+      stroke('a', { latencyMs: 0 }),
+      stroke('a', { latencyMs: 300 }),
+    ])
+
+    expect(map.a.samples).toBe(3)
+    expect(map.a.emaLatency).toBeCloseTo(210)
+    expect(map.a.emaError).toBe(0)
+  })
+
+  it('cuenta el sample y el error aunque la latencia sea 0 ms', () => {
+    const map = updateStats({}, [
+      stroke('a', { correct: false, latencyMs: 0 }),
+      stroke('a', { latencyMs: 0 }),
+    ])
+
+    expect(map.a.samples).toBe(2)
+    expect(map.a.emaError).toBeCloseTo(0.9)
+    expect(map.a.emaLatency).toBe(0)
+  })
+
   it('ignora latencias mayores a 3000 ms pero las cuenta como sample de error', () => {
     const base = updateStats({}, [stroke('a', { latencyMs: 200 })])
     const map = updateStats(base, [stroke('a', { latencyMs: 5000 })])
