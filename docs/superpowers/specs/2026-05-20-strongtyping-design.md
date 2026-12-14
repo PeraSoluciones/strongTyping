@@ -22,7 +22,7 @@ Web app para **aprender mecanografía al tacto o mejorarla**, dirigida a persona
    4. **Pausa guiada** (30–45 s, estiramiento de manos/muñecas con ilustración)
    5. Práctica de texto real (frases/párrafos)
    6. Mini-prueba de 1 min → registra el punto del día en el gráfico
-3. **Currículo de tacto**: fila central (asdf ñlkj) primero, una o dos teclas nuevas por lección; luego fila superior, inferior, mayúsculas (Shift con mano opuesta), tildes, ñ, puntuación, números. Una lección se desbloquea al lograr ≥ 92 % precisión a una velocidad mínima de la etapa.
+3. **Currículo de tacto**: fila central completa primero, en pares: f j → d k → s l → a ñ → g h (la ñ es tecla de fila central, meñique derecho, en ambas distribuciones). Luego fila superior, fila inferior, mayúsculas (Shift con mano opuesta), tildes (tecla muerta), puntuación, números. Una lección se desbloquea al lograr ≥ 92 % precisión a una velocidad mínima de la etapa.
 4. **Motor adaptativo**: por cada tecla y bigrama guarda latencia media y tasa de error (media móvil). Genera texto con palabras reales del diccionario español que contengan las teclas débiles, ponderadas por su debilidad, restringido a teclas ya desbloqueadas. Ajusta dificultad para mantener precisión ≈ 90–95 %.
 5. **Progreso visible**: gráfico de PPM y precisión por día/semana, mapa de calor del teclado (verde→ámbar por tecla), comparación explícita "Hace 3 semanas: 18 PPM · Hoy: 27 PPM (+50 %)", racha de días.
 6. **Dinamismo**: retos cortos opcionales (ej. "Escribe este refrán sin errores"), logros por hitos reales (primera vez 20/30/40 PPM, 7 días seguidos, dominar una fila), textos con temas adultos (recetas, refranes, noticias, viajes, consejos de salud). Feedback inmediato y suave.
@@ -78,6 +78,17 @@ Elegido A por el usuario.
 - Sin métricas en vivo distractoras durante el ejercicio (solo una barra de avance); los números aparecen al terminar cada bloque.
 - Navegación mínima: Inicio (botón grande "Empezar sesión de hoy"), Progreso, Práctica libre, Ajustes.
 - Animación: sutil, entradas escalonadas en resultados; un momento de celebración sobrio al lograr un hito.
+
+## Reglas de registro (decisión del orquestador)
+
+- **Práctica libre**: el usuario elige tema y duración (1/3/5 min) de textos del corpus, limitado a teclas desbloqueadas. Sus pulsaciones **sí alimentan** las estadísticas del adaptativo; **no** generan punto del día ni cuentan para la racha.
+- **Racha**: un día cuenta si se completa la sesión guiada.
+- **Punto del día**: la **primera** mini-prueba del día (repetirla no infla la curva; las repeticiones se guardan pero no se grafican como punto del día).
+
+## Teclados y navegadores (decisión del orquestador)
+
+- v1: distribuciones lógicas Latinoamérica y España. La validación usa `key`, así que funciona con cualquier hardware; solo el teclado en pantalla puede no coincidir. Si el carácter recibido indica otra distribución (p. ej. `;` donde se esperaba `ñ`), mostrar aviso amable para revisar la distribución del sistema.
+- Matriz de verificación de captura: Chrome y Edge en Windows, Chrome y Safari en macOS, Firefox en Windows. Linux best-effort.
 
 ## Métricas
 
