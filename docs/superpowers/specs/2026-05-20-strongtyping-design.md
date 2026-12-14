@@ -94,7 +94,9 @@ Elegido A por el usuario.
 
 - PPM = (caracteres correctos / 5) / minutos.
 - Precisión = pulsaciones correctas / pulsaciones totales (los errores corregidos cuentan como error).
-- La **mini-prueba diaria** usa siempre texto de dificultad comparable (frases comunes, mismas teclas de la etapa) para que la curva sea comparable entre días.
+- **Dos medidas de progreso (decisión del usuario):**
+  - **Mini-prueba diaria** (1 min, al final de la sesión): texto con las teclas de la etapa actual. Muestra el progreso dentro de la etapa; cada punto guarda la etapa y el gráfico marca los cambios de etapa.
+  - **Prueba de referencia semanal** (1 min, texto normal en español con dificultad fija, mismo conjunto de textos siempre, rotando entre equivalentes): es la que sostiene la comparación de largo plazo ("hace 3 semanas X PPM, hoy Y PPM"). La primera se hace en el onboarding (es la prueba de nivel). Se ofrece al iniciar la primera sesión de cada semana; para quien aún no aprendió todas las teclas se presenta como "foto de dónde estás", sin juicio.
 
 ## Contenido
 
