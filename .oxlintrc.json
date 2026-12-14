@@ -7,7 +7,7 @@
       "warn",
       {
         "allowConstantExport": true,
-        "allowExportNames": ["DEFAULT_SETTINGS", "useSettings"]
+        "allowExportNames": ["DEFAULT_SETTINGS", "useSettings", "useAppData"]
       }
     ]
   }

@@ -1,3 +1,4 @@
+// Fija la zona horaria de los tests antes de usar Date: días y semanas locales son deterministas.
 process.env.TZ = 'America/Santiago'
 
 import react from '@vitejs/plugin-react'
