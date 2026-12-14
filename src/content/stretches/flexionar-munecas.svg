@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>Flexionar las muñecas</title>
+  <path d="M 22 114 L 76 114"/>
+  <path d="M 22 138 L 76 138"/>
+  <path d="M 22 114 C 14 120 14 132 22 138"/>
+  <g transform="translate(78 126) rotate(32) scale(0.78) translate(-103.5 -148)">
+    <path d="M 76 148 C 72 138 68 128 68 118 C 56 114 44 104 39 94 C 36 86 44 80 50 86 C 55 92 61 100 72 108 L 72 62 C 72 46 88 46 88 62 L 88 92 L 90 92 L 90 46 C 90 28 105 28 105 46 L 105 90 L 107 90 L 107 58 C 107 40 121 40 121 58 L 121 96 L 123 96 L 123 68 C 123 54 136 54 136 68 L 136 104 C 139 118 136 136 131 148 C 121 153 86 153 76 148 Z"/>
+    <path d="M 84 114 C 94 120 106 120 116 114"/>
+    <path d="M 86 142 C 96 146 108 146 118 142"/>
+  </g>
+  <path d="M 88 148 C 112 154 134 146 148 126"/>
+  <path d="M 101 151 L 87 148 L 96 138"/>
+  <path d="M 138 132 L 149 125 L 146 137"/>
+</svg>
