@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light;
+
+  /* Paleta clara: papel cálido, tinta casi negra, acento verde-azulado, error ámbar */
+  --color-bg: #faf7f0;
+  --color-surface: #f2ede1;
+  --color-surface-strong: #e8e1d1;
+  --color-text: #1c1b19;
+  --color-text-muted: #5e594f;
+  --color-border: #d5cebe;
+  --color-accent: oklch(0.52 0.09 195);
+  --color-accent-strong: oklch(0.42 0.08 195);
+  --color-accent-soft: oklch(0.52 0.09 195 / 0.14);
+  --color-on-accent: #ffffff;
+  --color-error: oklch(0.75 0.14 75);
+  --color-error-strong: oklch(0.55 0.14 70);
+  --color-error-ink: #1c1b19;
+  --color-focus: oklch(0.45 0.1 195);
+
+  --font-ui: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+
+  /* --font-scale escala toda la UI a partir de settings.fontSize (20..32; 26 = 1) */
+  --font-scale: 1;
+  --practice-size: 26px;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+
+  --tap-target: 44px;
+  --content-width: 62rem;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Tema oscuro equivalente: papel tinta cálido, acento y ámbar más luminosos */
+  --color-bg: #1b1a17;
+  --color-surface: #262420;
+  --color-surface-strong: #33302a;
+  --color-text: #f2efe6;
+  --color-text-muted: #b7b1a4;
+  --color-border: #3e3b34;
+  --color-accent: oklch(0.74 0.1 195);
+  --color-accent-strong: oklch(0.8 0.09 195);
+  --color-accent-soft: oklch(0.74 0.1 195 / 0.18);
+  --color-on-accent: #14130f;
+  --color-error: oklch(0.8 0.13 75);
+  --color-error-strong: oklch(0.86 0.11 78);
+  --color-error-ink: #14130f;
+  --color-focus: oklch(0.74 0.1 195);
+}
