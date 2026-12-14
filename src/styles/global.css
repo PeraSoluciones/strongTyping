@@ -192,6 +192,296 @@ a {
   font-size: 1.125rem;
 }
 
+/* Práctica */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.exercise {
+  display: grid;
+  gap: var(--space-6);
+  justify-items: center;
+  width: 100%;
+  max-width: 54rem;
+  margin-inline: auto;
+  padding-block: var(--space-6) var(--space-8);
+}
+
+.typing-line {
+  width: min(100%, 44rem);
+  font-family: var(--font-ui);
+  font-size: var(--practice-size);
+  line-height: 1.6;
+}
+
+.typing-line__window {
+  min-height: 3.2em;
+  margin: 0;
+  color: var(--color-text);
+  letter-spacing: 0.01em;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.typing-line__char {
+  border-radius: 0.16em;
+}
+
+.typing-line__char[data-state='done'] {
+  color: var(--color-text-muted);
+}
+
+.typing-line__char[data-state='current'] {
+  background: var(--color-accent-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.2em;
+}
+
+.typing-line__char[data-state='error'] {
+  background: var(--color-error);
+  color: var(--color-error-ink);
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--color-error-ink);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+}
+
+.exercise__progress {
+  width: min(100%, 44rem);
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--color-surface-strong);
+  overflow: hidden;
+}
+
+.exercise__progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width 140ms linear;
+}
+
+.exercise__warning {
+  width: min(100%, 44rem);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.0625rem;
+}
+
+.exercise__guides {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  width: 100%;
+}
+
+.keyboard {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  width: min(100%, 42rem);
+  padding: var(--space-4) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.keyboard__rows {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  width: 100%;
+}
+
+.keyboard__row {
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.keycap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0.15rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-strong);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.keycap--wide {
+  width: 4.4rem;
+  font-size: 0.78rem;
+}
+
+.keycap--space {
+  width: 14rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+
+.keycap[data-finger='lp'],
+.keyboard__legend-swatch[data-finger='lp'] {
+  background: var(--finger-lp);
+}
+
+.keycap[data-finger='lr'],
+.keyboard__legend-swatch[data-finger='lr'] {
+  background: var(--finger-lr);
+}
+
+.keycap[data-finger='lm'],
+.keyboard__legend-swatch[data-finger='lm'] {
+  background: var(--finger-lm);
+}
+
+.keycap[data-finger='li'],
+.keyboard__legend-swatch[data-finger='li'] {
+  background: var(--finger-li);
+}
+
+.keycap[data-finger='ri'],
+.keyboard__legend-swatch[data-finger='ri'] {
+  background: var(--finger-ri);
+}
+
+.keycap[data-finger='rm'],
+.keyboard__legend-swatch[data-finger='rm'] {
+  background: var(--finger-rm);
+}
+
+.keycap[data-finger='rr'],
+.keyboard__legend-swatch[data-finger='rr'] {
+  background: var(--finger-rr);
+}
+
+.keycap[data-finger='rp'],
+.keyboard__legend-swatch[data-finger='rp'] {
+  background: var(--finger-rp);
+}
+
+.keycap[data-finger='thumb'],
+.keyboard__legend-swatch[data-finger='thumb'] {
+  background: var(--finger-thumb);
+}
+
+.keycap__base {
+  display: block;
+}
+
+.keycap__shift {
+  position: absolute;
+  top: 0.16rem;
+  right: 0.28rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.keycap[data-highlight] {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.keycap[data-highlight='next'] {
+  background-image: linear-gradient(var(--color-accent-soft), var(--color-accent-soft));
+  animation: key-pulse 1.9s ease-in-out infinite;
+}
+
+@keyframes key-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--color-accent-soft);
+  }
+
+  50% {
+    box-shadow: 0 0 0 0.4rem var(--color-accent-soft);
+  }
+}
+
+.keyboard__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.keyboard__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.keyboard__legend-item[data-active='true'] {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.keyboard__legend-swatch {
+  flex: 0 0 auto;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.hands {
+  width: min(100%, 19rem);
+  height: auto;
+}
+
+.hands__shape {
+  fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.hands__finger {
+  fill: var(--color-accent);
+  fill-opacity: 0;
+  transition: fill-opacity 140ms ease;
+}
+
+.hands__finger--active {
+  fill-opacity: 0.28;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -200,5 +490,14 @@ a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .keycap[data-highlight='next'] {
+    animation: none;
+  }
+
+  .exercise__progress-fill,
+  .hands__finger {
+    transition: none;
   }
 }

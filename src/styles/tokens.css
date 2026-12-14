@@ -17,6 +17,17 @@
   --color-error-ink: #1c1b19;
   --color-focus: oklch(0.45 0.1 195);
 
+  /* 8 tonos suaves por dedo, todos con la misma luminosidad (L=0.90); el pulgar lleva un neutro */
+  --finger-lp: oklch(0.9 0.04 25);
+  --finger-lr: oklch(0.9 0.04 60);
+  --finger-lm: oklch(0.9 0.04 105);
+  --finger-li: oklch(0.9 0.04 155);
+  --finger-ri: oklch(0.9 0.04 200);
+  --finger-rm: oklch(0.9 0.04 245);
+  --finger-rr: oklch(0.9 0.04 295);
+  --finger-rp: oklch(0.9 0.04 340);
+  --finger-thumb: oklch(0.92 0.015 85);
+
   --font-ui: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
 
@@ -57,4 +68,15 @@
   --color-error-strong: oklch(0.86 0.11 78);
   --color-error-ink: #14130f;
   --color-focus: oklch(0.74 0.1 195);
+
+  /* Equivalentes oscuros de los tonos por dedo, misma luminosidad (L=0.36) */
+  --finger-lp: oklch(0.36 0.035 25);
+  --finger-lr: oklch(0.36 0.035 60);
+  --finger-lm: oklch(0.36 0.035 105);
+  --finger-li: oklch(0.36 0.035 155);
+  --finger-ri: oklch(0.36 0.035 200);
+  --finger-rm: oklch(0.36 0.035 245);
+  --finger-rr: oklch(0.36 0.035 295);
+  --finger-rp: oklch(0.36 0.035 340);
+  --finger-thumb: oklch(0.38 0.012 85);
 }
