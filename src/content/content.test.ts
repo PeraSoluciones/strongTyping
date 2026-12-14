@@ -34,6 +34,25 @@ describe('words.es.json', () => {
       expect(entry.f).toBeGreaterThan(0)
     }
   })
+
+  it('no incluye palabras extranjeras, errores ortográficos ni vulgarismos', () => {
+    const wordSet = new Set(words.map((entry) => entry.w))
+    const excluded = [
+      'the', 'you', 'john', 'michael', 'hitler', 'batman',
+      'aqui', 'asi', 'tambien', 'corazon', 'fué', 'io', 'qu',
+      'mierda', 'puta', 'joder',
+    ]
+    for (const word of excluded) {
+      expect(wordSet.has(word)).toBe(false)
+    }
+  })
+
+  it('incluye palabras españolas frecuentes con tilde', () => {
+    const wordSet = new Set(words.map((entry) => entry.w))
+    for (const word of ['aquí', 'también', 'corazón', 'casa', 'año']) {
+      expect(wordSet.has(word)).toBe(true)
+    }
+  })
 })
 
 describe('CORPUS', () => {
