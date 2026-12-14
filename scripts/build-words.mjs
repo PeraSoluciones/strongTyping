@@ -36,7 +36,9 @@ const WORD_STOPLIST = new Set([
   'cornudo', 'cornuda', 'malparido', 'malparida', 'hijueputa', 'hijueputas',
   'pirobo', 'piroba', 'careverga', 'carechimba', 'chocho', 'chocha', 'panocha', 'cuca',
   'cagada', 'cagadas', 'cagar', 'cagón', 'cagona', 'mear', 'meada', 'meadas', 'pedo', 'pedos',
-  'porno',
+  // Palabras en inglés, sin tilde o sexuales que no encajan con la audiencia 40+.
+  'miss', 'man', 'green', 'time', 'home', 'yes', 'ademas',
+  'tetas', 'teta', 'pene', 'vagina', 'pornografía', 'porno', 'porn', 'sexy', 'sexo',
   // Errores ortográficos frecuentes que el diccionario acepta como otra palabra válida.
   'tenia', 'victima',
   // Fragmentos y abreviaturas que el diccionario acepta.

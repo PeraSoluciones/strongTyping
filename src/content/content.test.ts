@@ -41,6 +41,8 @@ describe('words.es.json', () => {
       'the', 'you', 'john', 'michael', 'hitler', 'batman',
       'aqui', 'asi', 'tambien', 'corazon', 'fué', 'io', 'qu',
       'mierda', 'puta', 'joder',
+      'miss', 'man', 'green', 'time', 'home', 'yes', 'ademas',
+      'tetas', 'teta', 'pene', 'vagina', 'pornografía', 'porno', 'porn', 'sexy', 'sexo',
     ]
     for (const word of excluded) {
       expect(wordSet.has(word)).toBe(false)
