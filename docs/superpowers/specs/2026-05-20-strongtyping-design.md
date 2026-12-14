@@ -28,6 +28,14 @@ Web app para **aprender mecanografía al tacto o mejorarla**, dirigida a persona
 6. **Dinamismo**: retos cortos opcionales (ej. "Escribe este refrán sin errores"), logros por hitos reales (primera vez 20/30/40 PPM, 7 días seguidos, dominar una fila), textos con temas adultos (recetas, refranes, noticias, viajes, consejos de salud). Feedback inmediato y suave.
 7. Ajustes: tamaño de letra (20–32 px en el texto de práctica, toda la UI escala), tema claro/oscuro, mostrar/ocultar teclado y manos en pantalla, sonido de tecla on/off, distribución de teclado (Latinoamérica / España).
 
+## Rutas (decisión del usuario)
+
+- Tras la prueba de nivel, la app pregunta en una pantalla simple: "¿Escribes con todos los dedos sin mirar el teclado?" (Sí / A veces / No, miro el teclado).
+- **Aprender desde cero**: quien responde "No" o tiene PPM bajo. Curso completo, etapa por etapa.
+- **Ruta acelerada**: quien escribe "con dos dedos" pero ya tiene velocidad (ej. 35 PPM). Se le **recomienda el curso al tacto** explicando con honestidad que al principio irá más lento y por qué vale la pena (el techo de dos dedos). Hace el mismo curso, pero cada etapa empieza con una **prueba de salto** de 30 s: si logra ≥ 92 % de precisión y la velocidad de la etapa, la etapa queda superada y pasa a la siguiente. La app no puede verificar los dedos; se apoya en recordatorios del teclado en pantalla y la mano guía.
+- **Ya escribe al tacto** ("Sí" y buena velocidad): salta el curso; la sesión reemplaza la lección por práctica adaptativa + texto real.
+- El usuario puede cambiar de ruta en Ajustes; la prueba de referencia semanal no cambia, así la curva de largo plazo sigue comparable.
+
 ## No-objetivos (v1)
 
 - Cuentas, login, servidor, sincronización entre dispositivos.
