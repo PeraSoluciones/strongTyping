@@ -14,10 +14,10 @@ Web app para **aprender mecanografía al tacto o mejorarla**, dirigida a persona
 
 ## Objetivos
 
-1. Prueba de nivel inicial (1 min): PPM, precisión, teclas débiles → elige ruta "Aprender desde cero" o "Mejorar".
+1. Prueba de nivel inicial (1 min): PPM, precisión, teclas débiles → asigna ruta (ver Rutas). Es también la primera prueba de referencia.
 2. **Sesión diaria guiada de ~12 min** con estructura fija:
    1. Calentamiento (1 min, texto fácil)
-   2. Lección del currículo (solo ruta Aprender, o técnica para Mejorar)
+   2. Lección del currículo (rutas Aprender y Acelerada; en ruta Tacto se reemplaza por más práctica adaptativa)
    3. Práctica adaptativa (teclas/bigramas débiles, en palabras reales)
    4. **Pausa guiada** (30–45 s, estiramiento de manos/muñecas con ilustración)
    5. Práctica de texto real (frases/párrafos)
