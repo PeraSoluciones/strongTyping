@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { REFERENCE_TEXTS } from '../../content/reference'
 import { useAppData } from '../../data/AppDataContext'
@@ -26,10 +26,12 @@ const STEP_TITLES: Record<Step, string> = {
 }
 
 const FONT_SIZE_OPTIONS = [
-  { label: 'Normal', hint: '24 px', value: 24 },
+  { label: 'Normal', hint: '26 px', value: 26 },
   { label: 'Grande', hint: '28 px', value: 28 },
   { label: 'Muy grande', hint: '32 px', value: 32 },
 ] as const
+
+const SAVE_ERROR = 'No pudimos guardar. Intenta de nuevo.'
 
 const LAYOUT_OPTIONS = [
   {
@@ -83,6 +85,8 @@ export function Onboarding() {
   const [summary, setSummary] = useState<MetricsSummary | null>(null)
   const [route, setRoute] = useState<Route | null>(null)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const referenceSavedRef = useRef(false)
 
   // En el paso de distribución se comprueba que la tecla física ñ llega como "ñ".
   useEffect(() => {
@@ -123,23 +127,32 @@ export function Onboarding() {
       return
     }
     setSaving(true)
+    setSaveError(null)
     const stageId = startingStage(route)
-    await addResult({
-      kind: 'reference',
-      stageId,
-      wpm: summary.wpm,
-      accuracy: summary.accuracy,
-      chars: summary.chars,
-      errors: summary.errors,
-    })
-    await saveProfile({
-      createdAt: new Date().toISOString(),
-      route,
-      stageId,
-      difficulty: DEFAULT_PROFILE_DIFFICULTY,
-      onboarded: true,
-    })
-    navigate('/', { replace: true })
+    try {
+      if (!referenceSavedRef.current) {
+        await addResult({
+          kind: 'reference',
+          stageId,
+          wpm: summary.wpm,
+          accuracy: summary.accuracy,
+          chars: summary.chars,
+          errors: summary.errors,
+        })
+        referenceSavedRef.current = true
+      }
+      await saveProfile({
+        createdAt: new Date().toISOString(),
+        route,
+        stageId,
+        difficulty: DEFAULT_PROFILE_DIFFICULTY,
+        onboarded: true,
+      })
+      navigate('/', { replace: true })
+    } catch {
+      setSaving(false)
+      setSaveError(SAVE_ERROR)
+    }
   }
 
   return (
@@ -329,7 +342,7 @@ export function Onboarding() {
           <dl className="onboarding__metrics">
             <div className="onboarding__metric">
               <dt>Velocidad</dt>
-              <dd>{summary.wpm} PPM</dd>
+              <dd>{Math.round(summary.wpm)} PPM</dd>
             </div>
             <div className="onboarding__metric">
               <dt>Precisión</dt>
@@ -348,6 +361,11 @@ export function Onboarding() {
               </button>
             )}
           </div>
+          {saveError !== null && (
+            <p className="save-error" role="alert">
+              {saveError}
+            </p>
+          )}
           <div className="onboarding__actions">
             <button
               type="button"

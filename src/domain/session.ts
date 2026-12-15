@@ -17,9 +17,11 @@ export type TypingBlockKind = Exclude<BlockKind, 'pause'>
 
 export type Block = { kind: BlockKind; seconds: number }
 
+export type BlockEvent = 'stage-up' | 'skipped' | 'course-complete'
+
 export type AfterBlockOutcome = {
   profile: Profile
-  event?: 'stage-up' | 'skipped'
+  event?: BlockEvent
 }
 
 const WARMUP_SECONDS = 60
@@ -86,7 +88,13 @@ export function afterBlock(
 
   const nextStageId = Math.min(p.stageId + 1, MAX_STAGE_ID)
   if (nextStageId === p.stageId) {
-    return { profile: p }
+    if (p.route === 'tacto') {
+      return { profile: p }
+    }
+    return {
+      profile: { ...p, route: 'tacto' },
+      event: 'course-complete',
+    }
   }
 
   return {

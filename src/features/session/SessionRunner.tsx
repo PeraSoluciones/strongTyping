@@ -17,6 +17,8 @@ import {
 import {
   afterBlock,
   planSession,
+  type AfterBlockOutcome,
+  type BlockEvent,
   type BlockKind,
   type TypingBlockKind,
 } from '../../domain/session'
@@ -27,6 +29,9 @@ import { PauseBlock } from './PauseBlock'
 
 const SESSION_END_MESSAGE = 'Por hoy es suficiente. Volver mañana ayuda a fijar lo aprendido.'
 const EXIT_PROMPT = '¿Salir? Lo que ya terminaste queda guardado.'
+const SAVE_ERROR = 'No pudimos guardar. Intenta de nuevo.'
+const REAL_TEXT_MIN_STAGE = 8
+const REAL_TEXT_EARLY_INTRO = 'Palabras con las letras que ya conoces.'
 const UNLOCK_ACCURACY_PERCENT = 92
 
 const BLOCK_LABELS: Record<BlockKind, string> = {
@@ -50,18 +55,37 @@ const BLOCK_INTROS: Record<TypingBlockKind, string> = {
   mini: 'Un minuto con las teclas de tu etapa para registrar tu avance.',
 }
 
+function blockIntro(kind: TypingBlockKind, stageId: number): string {
+  if (kind === 'real' && stageId < REAL_TEXT_MIN_STAGE) {
+    return REAL_TEXT_EARLY_INTRO
+  }
+  return BLOCK_INTROS[kind]
+}
+
 type ActiveBlock = {
   kind: TypingBlockKind
   stageId: number
   text: string
   onNeedMore: () => string
+  isLastTypingBlock: boolean
 }
 
 type LastBlockResult = {
   kind: TypingBlockKind
   summary: MetricsSummary
-  event?: 'stage-up' | 'skipped'
+  event?: BlockEvent
   newStage?: Stage
+}
+
+type PendingBlockSave = {
+  block: ActiveBlock
+  summary: MetricsSummary
+  strokes: ExerciseResult['strokes']
+  outcome: AfterBlockOutcome
+  resultSaved: boolean
+  statsSaved: boolean
+  profileSaved: boolean
+  sessionSaved: boolean
 }
 
 type SessionSummary = {
@@ -178,6 +202,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
   const [stageId, setStageId] = useState(snapshot.profile.stageId)
   const [hidden, setHidden] = useState(() => document.visibilityState === 'hidden')
   const [confirmingExit, setConfirmingExit] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'error'>('idle')
 
   const profileRef = useRef(snapshot.profile)
   const statsRef = useRef(snapshot.stats)
@@ -185,7 +210,8 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
   const sessionsRef = useRef(snapshot.sessions)
   const beforeRef = useRef(snapshot)
   const activeBlockRef = useRef<ActiveBlock | null>(null)
-  const finishingRef = useRef(false)
+  const pendingRef = useRef<PendingBlockSave | null>(null)
+  const savingRef = useRef(false)
   const sectionRef = useRef<HTMLElement>(null)
   const enterActionRef = useRef<() => void>(() => {})
   const exitButtonRef = useRef<HTMLButtonElement>(null)
@@ -213,14 +239,77 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
       referenceCount,
       rng,
     )
-    const active: ActiveBlock = { kind: block.kind, stageId, ...content }
+    const isLastTypingBlock = blocks
+      .slice(stepIndex + 1)
+      .every((next) => next.kind === 'pause')
+    const active: ActiveBlock = { kind: block.kind, stageId, ...content, isLastTypingBlock }
     activeBlockRef.current = active
     setActiveBlock(active)
     setPhase('exercise')
   }, [blocks, stepIndex, rng])
 
+  const persistPending = useCallback(
+    async (pending: PendingBlockSave) => {
+      if (savingRef.current) {
+        return
+      }
+      savingRef.current = true
+      setSaveStatus('saving')
+      try {
+        if (!pending.resultSaved) {
+          const saved = await addResult({
+            kind: pending.block.kind,
+            stageId: pending.block.stageId,
+            wpm: pending.summary.wpm,
+            accuracy: pending.summary.accuracy,
+            chars: pending.summary.chars,
+            errors: pending.summary.errors,
+          })
+          pending.resultSaved = true
+          resultsRef.current = [...resultsRef.current, saved]
+        }
+        if (!pending.statsSaved) {
+          const nextStats = updateStats(statsRef.current, pending.strokes)
+          await saveStats(nextStats)
+          statsRef.current = nextStats
+          pending.statsSaved = true
+        }
+        if (!pending.profileSaved) {
+          await saveProfile(pending.outcome.profile)
+          profileRef.current = pending.outcome.profile
+          setStageId(pending.outcome.profile.stageId)
+          pending.profileSaved = true
+        }
+        if (!pending.sessionSaved) {
+          const session = await addSession({ completed: true })
+          sessionsRef.current = [...sessionsRef.current, session]
+          pending.sessionSaved = true
+        }
+
+        pendingRef.current = null
+        const newStage =
+          pending.outcome.event === 'stage-up' || pending.outcome.event === 'skipped'
+            ? stageOf(profileRef.current.stageId)
+            : undefined
+        setLastResult({
+          kind: pending.block.kind,
+          summary: pending.summary,
+          event: pending.outcome.event,
+          newStage,
+        })
+        setSaveStatus('idle')
+        setPhase('result')
+      } catch {
+        setSaveStatus('error')
+      } finally {
+        savingRef.current = false
+      }
+    },
+    [addResult, addSession, saveProfile, saveStats],
+  )
+
   const handleExerciseDone = useCallback(
-    async (result: ExerciseResult) => {
+    (result: ExerciseResult) => {
       const active = activeBlockRef.current
       if (active === null) {
         return
@@ -229,55 +318,35 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
       setConfirmingExit(false)
 
       const blockSummary = summarize(result.strokes, result.elapsedMs)
-      const saved = await addResult({
-        kind: active.kind,
-        stageId: active.stageId,
-        wpm: blockSummary.wpm,
-        accuracy: blockSummary.accuracy,
-        chars: blockSummary.chars,
-        errors: blockSummary.errors,
-      })
-      resultsRef.current = [...resultsRef.current, saved]
-
-      if (active.kind !== 'reference') {
-        const nextStats = updateStats(statsRef.current, result.strokes)
-        statsRef.current = nextStats
-        await saveStats(nextStats)
-      }
-
       const outcome = afterBlock(profileRef.current, active.kind, {
         wpm: blockSummary.wpm,
         accuracy: blockSummary.accuracy,
       })
-      if (outcome.profile !== profileRef.current) {
-        profileRef.current = outcome.profile
-        setStageId(outcome.profile.stageId)
-        await saveProfile(outcome.profile)
-      }
-
-      const newStage =
-        outcome.event !== undefined ? stageOf(profileRef.current.stageId) : undefined
-      setLastResult({
-        kind: active.kind,
+      const pending: PendingBlockSave = {
+        block: active,
         summary: blockSummary,
-        event: outcome.event,
-        newStage,
-      })
-      setPhase('result')
+        strokes: result.strokes,
+        outcome,
+        resultSaved: false,
+        statsSaved: active.kind === 'reference',
+        profileSaved: outcome.profile === profileRef.current,
+        sessionSaved: !active.isLastTypingBlock,
+      }
+      pendingRef.current = pending
+      void persistPending(pending)
     },
-    [addResult, saveProfile, saveStats],
+    [persistPending],
   )
 
-  const finishSession = useCallback(async () => {
-    if (finishingRef.current) {
-      return
+  const retrySave = () => {
+    const pending = pendingRef.current
+    if (pending !== null) {
+      void persistPending(pending)
     }
-    finishingRef.current = true
+  }
+
+  const finishSession = useCallback(() => {
     setConfirmingExit(false)
-
-    const session = await addSession({ completed: true })
-    sessionsRef.current = [...sessionsRef.current, session]
-
     const now = new Date()
     const today = localDay(now.toISOString())
     const dailyPoint =
@@ -296,12 +365,12 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
     )
 
     setSummary({ dailyPoint, streak: streakValue, achievements: newAchievements })
-  }, [addSession])
+  }, [])
 
   const advance = useCallback(() => {
     setConfirmingExit(false)
     if (stepIndex + 1 >= blocks.length) {
-      void finishSession()
+      finishSession()
       return
     }
     setStepIndex(stepIndex + 1)
@@ -349,11 +418,15 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
   }, [confirmingExit])
 
   useEffect(() => {
-    if (summary === null && (phase === 'exercise' || current?.kind === 'pause')) {
+    if (
+      summary === null &&
+      saveStatus !== 'error' &&
+      (phase === 'exercise' || current?.kind === 'pause')
+    ) {
       return
     }
     sectionRef.current?.querySelector<HTMLButtonElement>('[data-primary="true"]')?.focus()
-  }, [current?.kind, phase, stepIndex, summary])
+  }, [current?.kind, phase, saveStatus, stepIndex, summary])
 
   const cancelExit = () => {
     setConfirmingExit(false)
@@ -378,7 +451,9 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
         <dl className="block-result__metrics" aria-label="Resumen de la sesión">
           <div className="block-result__metric">
             <dt>Punto del día</dt>
-            <dd>{summary.dailyPoint !== null ? `${summary.dailyPoint.wpm} PPM` : '—'}</dd>
+            <dd>
+              {summary.dailyPoint !== null ? `${Math.round(summary.dailyPoint.wpm)} PPM` : '—'}
+            </dd>
           </div>
           <div className="block-result__metric">
             <dt>Racha</dt>
@@ -456,7 +531,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
         <PauseBlock onDone={advance} />
       ) : phase === 'intro' ? (
         <div className="session__intro">
-          <p className="session__lead">{BLOCK_INTROS[current.kind]}</p>
+          <p className="session__lead">{blockIntro(current.kind, stageId)}</p>
           {(current.kind === 'lesson' || current.kind === 'skip') && (
             <>
               <p className="session__stage">{`Etapa actual: ${currentStage.name}`}</p>
@@ -478,15 +553,38 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
           </div>
         </div>
       ) : phase === 'exercise' && activeBlock !== null ? (
-        <Exercise
-          text={activeBlock.text}
-          durationSec={current.seconds}
-          paused={hidden || confirmingExit}
-          onNeedMore={activeBlock.onNeedMore}
-          onDone={(result) => {
-            void handleExerciseDone(result)
-          }}
-        />
+        saveStatus === 'error' ? (
+          <div className="session__save-error">
+            <p className="save-error" role="alert">
+              {SAVE_ERROR}
+            </p>
+            <div className="session__actions">
+              <button
+                type="button"
+                className="button button--primary button--large"
+                data-primary="true"
+                onClick={retrySave}
+              >
+                Reintentar
+              </button>
+            </div>
+          </div>
+        ) : saveStatus === 'saving' ? (
+          <p className="session__note" role="status">
+            Guardando…
+          </p>
+        ) : (
+          <Exercise
+            text={activeBlock.text}
+            durationSec={current.seconds}
+            paused={hidden || confirmingExit}
+            hideKeyboard={current.kind === 'reference'}
+            onNeedMore={activeBlock.onNeedMore}
+            onDone={(result) => {
+              handleExerciseDone(result)
+            }}
+          />
+        )
       ) : phase === 'result' && lastResult !== null ? (
         <BlockResult
           kind={lastResult.kind}

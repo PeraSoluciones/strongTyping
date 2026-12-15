@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { DEFAULT_SETTINGS, SettingsProvider, type Settings } from '../settings/SettingsContext'
 import { Exercise, type ExerciseProps, type ExerciseResult } from './Exercise'
 
-const WARNING_TEXT = 'Parece que tu teclado está en otra distribución. Revisa Ajustes.'
+const WARNING_TEXT =
+  'Parece que el teclado de tu computador está en otra distribución. Revisa la configuración de idioma del sistema.'
 
 const FINGER_NAMES = [
   'Meñique izquierdo',

@@ -322,7 +322,8 @@ export function Exercise({
       </div>
       {capture.layoutWarning && (
         <p className="exercise__warning" role="status">
-          Parece que tu teclado está en otra distribución. Revisa Ajustes.
+          Parece que el teclado de tu computador está en otra distribución. Revisa la
+          configuración de idioma del sistema.
         </p>
       )}
       <div className="exercise__guides">

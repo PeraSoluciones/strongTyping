@@ -104,15 +104,35 @@ describe('afterBlock', () => {
     expect(outcome.event).toBeUndefined()
   })
 
-  it('no pasa de la etapa 19 aunque se cumpla el umbral', () => {
+  it('al superar el último bloque de la etapa 19 cambia a tacto y emite course-complete', () => {
     expect(lastStage.id).toBe(19)
-    const profile = makeProfile({ route: 'aprender', stageId: 19 })
 
-    for (const kind of ['lesson', 'skip'] as const) {
-      const outcome = afterBlock(profile, kind, { wpm: 100, accuracy: 1 })
-      expect(outcome.profile.stageId).toBe(19)
-      expect(outcome.event).toBeUndefined()
+    for (const [route, kind] of [
+      ['aprender', 'lesson'],
+      ['acelerada', 'skip'],
+    ] as const) {
+      const profile = makeProfile({ route, stageId: 19 })
+      const outcome = afterBlock(profile, kind, { wpm: 12, accuracy: 0.92 })
+
+      expect(outcome.profile).toEqual({ ...profile, route: 'tacto', stageId: 19 })
+      expect(outcome.event).toBe('course-complete')
     }
+  })
+
+  it('en la etapa 19 no completa el curso si no se cumple el umbral', () => {
+    const profile = makeProfile({ route: 'aprender', stageId: 19 })
+    const outcome = afterBlock(profile, 'lesson', { wpm: 11.9, accuracy: 0.92 })
+
+    expect(outcome.profile).toEqual(profile)
+    expect(outcome.event).toBeUndefined()
+  })
+
+  it('si la ruta ya es tacto no vuelve a emitir course-complete', () => {
+    const profile = makeProfile({ route: 'tacto', stageId: 19 })
+    const outcome = afterBlock(profile, 'lesson', { wpm: 100, accuracy: 1 })
+
+    expect(outcome.profile).toEqual(profile)
+    expect(outcome.event).toBeUndefined()
   })
 
   it('permite llegar hasta la etapa 19 desde la 18', () => {

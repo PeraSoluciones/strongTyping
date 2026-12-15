@@ -52,6 +52,8 @@ const THEME_OPTIONS: { id: Theme | null; label: string }[] = [
 
 const DURATION_OPTIONS = [1, 3, 5] as const
 const MINUTE_SECONDS = 60
+const FREE_CHALLENGES_MIN_STAGE = 17
+const CHALLENGES_LOCKED_NOTE = 'Los retos se abren cuando conozcas todas las letras.'
 
 const FREE_DONE_MESSAGE =
   'Práctica libre completada. Tus pulsaciones cuentan para las estadísticas.'
@@ -260,7 +262,7 @@ function FreePracticeSession({ profile }: { profile: Profile }) {
           <dl className="free__metrics" aria-label="Resultado de la práctica">
             <div className="free__metric">
               <dt>Velocidad</dt>
-              <dd>{outcome.summary.wpm} PPM</dd>
+              <dd>{Math.round(outcome.summary.wpm)} PPM</dd>
             </div>
             <div className="free__metric">
               <dt>Precisión</dt>
@@ -378,40 +380,46 @@ function FreePracticeSession({ profile }: { profile: Profile }) {
 
       <div className="free__section">
         <h2 className="free__section-title">Retos del día</h2>
-        <p className="free__hint">
-          Tres retos cortos para hoy. No suman puntos: solo dejan la marca del día.
-        </p>
-        <ul className="free__challenges">
-          {CHALLENGES.map((challenge) => {
-            const done = completed.includes(challenge.id)
-            return (
-              <li
-                key={challenge.id}
-                className="challenge"
-                data-done={done ? 'true' : 'false'}
-              >
-                <div className="challenge__body">
-                  <h3 className="challenge__title">{challenge.title}</h3>
-                  <p className="challenge__description">{challenge.description}</p>
-                  {done && (
-                    <p className="challenge__done">
-                      <span aria-hidden="true">✓</span>
-                      <span>Hecho hoy</span>
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="button"
-                  aria-label={`Empezar reto: ${challenge.title}`}
-                  onClick={() => startChallenge(challenge.id)}
-                >
-                  Empezar reto
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        {profile.stageId >= FREE_CHALLENGES_MIN_STAGE ? (
+          <>
+            <p className="free__hint">
+              Tres retos cortos para hoy. No suman puntos: solo dejan la marca del día.
+            </p>
+            <ul className="free__challenges">
+              {CHALLENGES.map((challenge) => {
+                const done = completed.includes(challenge.id)
+                return (
+                  <li
+                    key={challenge.id}
+                    className="challenge"
+                    data-done={done ? 'true' : 'false'}
+                  >
+                    <div className="challenge__body">
+                      <h3 className="challenge__title">{challenge.title}</h3>
+                      <p className="challenge__description">{challenge.description}</p>
+                      {done && (
+                        <p className="challenge__done">
+                          <span aria-hidden="true">✓</span>
+                          <span>Hecho hoy</span>
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="button"
+                      aria-label={`Empezar reto: ${challenge.title}`}
+                      onClick={() => startChallenge(challenge.id)}
+                    >
+                      Empezar reto
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        ) : (
+          <p className="free__hint">{CHALLENGES_LOCKED_NOTE}</p>
+        )}
       </div>
     </section>
   )

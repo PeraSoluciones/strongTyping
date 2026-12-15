@@ -43,7 +43,7 @@ function localDayNumber(iso: string): number {
   return Date.UTC(year, month - 1, day) / DAY_MS
 }
 
-function comparisonHeadline(compared: Compared): string {
+function comparisonHeadline(compared: Compared, today: Date): string {
   const days = Math.max(0, localDayNumber(compared.now.at) - localDayNumber(compared.before.at))
   const weeks = Math.floor(days / 7)
   const span =
@@ -55,8 +55,10 @@ function comparisonHeadline(compared: Compared): string {
   const delta = Math.round(compared.deltaPct)
   const deltaText =
     delta > 0 ? `(+${delta} %)` : delta < 0 ? `(−${Math.abs(delta)} %)` : '(0 %)'
+  const latestLabel =
+    localDay(compared.now.at) === localDay(today.toISOString()) ? 'Hoy' : 'Última prueba'
 
-  return `Hace ${span}: ${beforeWpm} PPM · Hoy: ${nowWpm} PPM ${deltaText}`
+  return `Hace ${span}: ${beforeWpm} PPM · ${latestLabel}: ${nowWpm} PPM ${deltaText}`
 }
 
 function formatLocalDate(iso: string): string {
@@ -154,7 +156,7 @@ export function ProgressPage() {
 
       {compared !== null ? (
         <div className="progress__comparison">
-          <p className="progress__headline">{comparisonHeadline(compared)}</p>
+          <p className="progress__headline">{comparisonHeadline(compared, today)}</p>
           {delta < 0 && <p className="progress__calm">{NEGATIVE_DELTA_NOTE}</p>}
         </div>
       ) : (

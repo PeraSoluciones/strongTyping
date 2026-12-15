@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { Stage } from '../../domain/curriculum'
 import type { MetricsSummary } from '../../domain/metrics'
-import type { TypingBlockKind } from '../../domain/session'
+import type { BlockEvent, TypingBlockKind } from '../../domain/session'
 import { useSettings } from '../settings/SettingsContext'
 
 export type BlockResultProps = {
   kind: TypingBlockKind
   summary: MetricsSummary
-  event?: 'stage-up' | 'skipped'
+  event?: BlockEvent
   newStage?: Stage
   onContinue: () => void
 }
@@ -15,6 +15,10 @@ export type BlockResultProps = {
 const KEYBOARD_PROMPT_MIN_ACCURACY = 0.95
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
 const SNOOZE_KEY = 'st.kbPromptSnoozeUntil'
+
+const COURSE_COMPLETE_TITLE = 'Curso completo'
+const COURSE_COMPLETE_MESSAGE =
+  'Terminaste el curso. Desde ahora tus sesiones se centran en tus teclas más lentas.'
 
 const MESSAGES: Record<TypingBlockKind, string> = {
   reference: 'Prueba de referencia guardada. Es una foto de dónde estás esta semana.',
@@ -26,7 +30,10 @@ const MESSAGES: Record<TypingBlockKind, string> = {
   mini: 'Mini-prueba guardada.',
 }
 
-function messageFor(kind: TypingBlockKind, event?: 'stage-up' | 'skipped'): string {
+function messageFor(kind: TypingBlockKind, event?: BlockEvent): string {
+  if (event === 'course-complete') {
+    return COURSE_COMPLETE_MESSAGE
+  }
   if (event === 'skipped') {
     return 'Superaste la prueba de salto.'
   }
@@ -94,14 +101,21 @@ export function BlockResult({
       <dl className="block-result__metrics" aria-label="Resultado del bloque">
         <div className="block-result__metric">
           <dt>Velocidad</dt>
-          <dd>{summary.wpm} PPM</dd>
+          <dd>{Math.round(summary.wpm)} PPM</dd>
         </div>
         <div className="block-result__metric">
           <dt>Precisión</dt>
           <dd>{Math.round(summary.accuracy * 100)} %</dd>
         </div>
       </dl>
-      <p className="block-result__message">{messageFor(kind, event)}</p>
+      {event === 'course-complete' ? (
+        <div className="block-result__stage">
+          <p className="block-result__stage-name">{COURSE_COMPLETE_TITLE}</p>
+          <p className="block-result__message">{COURSE_COMPLETE_MESSAGE}</p>
+        </div>
+      ) : (
+        <p className="block-result__message">{messageFor(kind, event)}</p>
+      )}
       {newStage !== undefined && (
         <div className="block-result__stage">
           <p className="block-result__stage-name">{`Nueva etapa: ${newStage.name}`}</p>

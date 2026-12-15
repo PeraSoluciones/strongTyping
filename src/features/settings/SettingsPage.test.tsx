@@ -10,6 +10,40 @@ import {
 } from '../../data/db'
 import { localDay } from '../../domain/progress'
 
+const dbFailures = vi.hoisted(() => ({
+  saveProfile: 0,
+  clearAll: 0,
+  listResults: 0,
+}))
+
+vi.mock('../../data/db', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../data/db')>()
+  return {
+    ...actual,
+    saveProfile: async (profile: Parameters<typeof actual.saveProfile>[0]) => {
+      if (dbFailures.saveProfile > 0) {
+        dbFailures.saveProfile -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.saveProfile(profile)
+    },
+    clearAll: async () => {
+      if (dbFailures.clearAll > 0) {
+        dbFailures.clearAll -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.clearAll()
+    },
+    listResults: async () => {
+      if (dbFailures.listResults > 0) {
+        dbFailures.listResults -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.listResults()
+    },
+  }
+})
+
 const PROFILE: Profile = {
   createdAt: new Date(2026, 4, 1, 12, 0).toISOString(),
   route: 'tacto',
@@ -68,6 +102,9 @@ function chooseFile(input: HTMLInputElement, content: string, name = 'respaldo.j
 }
 
 beforeEach(async () => {
+  dbFailures.saveProfile = 0
+  dbFailures.clearAll = 0
+  dbFailures.listResults = 0
   localStorage.clear()
   await clearAll()
   window.location.hash = '#/ajustes'
@@ -207,14 +244,32 @@ describe('SettingsPage', () => {
     )
   })
 
-  it('pasar de Aprender a Solo práctica conserva la etapa actual', async () => {
+  it('pasar de Aprender a Solo práctica activa la etapa 19 (todas las letras)', async () => {
     await renderSettings({ ...PROFILE, route: 'aprender', stageId: 7 })
 
     const group = screen.getByRole('group', { name: 'Ruta de aprendizaje' })
     fireEvent.click(within(group).getByRole('button', { name: /Solo práctica/ }))
 
     expect(await screen.findByText('Ruta guardada.')).toBeInTheDocument()
-    expect(await getProfile()).toMatchObject({ route: 'tacto', stageId: 7 })
+    expect(await getProfile()).toMatchObject({ route: 'tacto', stageId: 19 })
+  })
+
+  it('si falla el cambio de ruta muestra un mensaje tranquilo y permite reintentar', async () => {
+    await renderSettings({ ...PROFILE, route: 'aprender', stageId: 7 })
+    const group = screen.getByRole('group', { name: 'Ruta de aprendizaje' })
+
+    dbFailures.saveProfile = 1
+    fireEvent.click(within(group).getByRole('button', { name: /Solo práctica/ }))
+
+    expect(
+      await screen.findByText('No pudimos guardar. Intenta de nuevo.'),
+    ).toBeInTheDocument()
+    expect(await getProfile()).toMatchObject({ route: 'aprender', stageId: 7 })
+    expect(within(group).getByRole('button', { name: /Solo práctica/ })).toBeEnabled()
+
+    fireEvent.click(within(group).getByRole('button', { name: /Solo práctica/ }))
+    expect(await screen.findByText('Ruta guardada.')).toBeInTheDocument()
+    expect(await getProfile()).toMatchObject({ route: 'tacto', stageId: 19 })
   })
 
   it('descarga los datos como strongtyping-AAAA-MM-DD.json con Blob y revoca la URL', async () => {
@@ -294,6 +349,30 @@ describe('SettingsPage', () => {
     expect(document.documentElement.style.getPropertyValue('--practice-size')).toBe('32px')
   })
 
+  it('si falla la recarga tras importar muestra un mensaje tranquilo y permite reintentar', async () => {
+    const view = await renderSettings()
+    const backup = validBackup()
+
+    chooseFile(fileInput(view.container), JSON.stringify(backup))
+    await screen.findByText(/reemplaza tu perfil/)
+
+    dbFailures.listResults = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, reemplazar' }))
+
+    expect(
+      await screen.findByText('No pudimos guardar. Intenta de nuevo.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sí, reemplazar' })).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, reemplazar' }))
+    expect(
+      await screen.findByText(
+        'Datos cargados. Tu perfil, tu progreso y tus ajustes se reemplazaron.',
+      ),
+    ).toBeInTheDocument()
+    expect(await getProfile()).toEqual(backup.profile)
+  })
+
   it('un respaldo inválido muestra un error amable y no toca los datos existentes', async () => {
     const view = await renderSettings()
 
@@ -352,5 +431,25 @@ describe('SettingsPage', () => {
     expect(document.documentElement.style.getPropertyValue('--practice-size')).toBe('26px')
     const leftover = Object.keys(localStorage).filter((key) => key.startsWith('st.'))
     expect(leftover).toEqual([])
+  })
+
+  it('si falla "Borrar todo" muestra un mensaje tranquilo y permite reintentar', async () => {
+    await renderSettings()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar todo' }))
+    dbFailures.clearAll = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, borrar todo' }))
+
+    expect(
+      await screen.findByText('No pudimos guardar. Intenta de nuevo.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sí, borrar todo' })).toBeEnabled()
+    expect(await getProfile()).toEqual(PROFILE)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, borrar todo' }))
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/bienvenida')
+    })
+    expect(await getProfile()).toBeNull()
   })
 })

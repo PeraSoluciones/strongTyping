@@ -72,7 +72,7 @@ describe('ProgressPage', () => {
     await renderProgress()
 
     expect(
-      screen.getByText('Hace 3 semanas: 18 PPM · Hoy: 27 PPM (+50 %)'),
+      screen.getByText('Hace 3 semanas: 18 PPM · Última prueba: 27 PPM (+50 %)'),
     ).toBeInTheDocument()
   })
 
@@ -85,7 +85,7 @@ describe('ProgressPage', () => {
 
     // (26.6 - 18.4) / 18.4 = 44.57 % → 45 %
     expect(
-      screen.getByText('Hace 2 semanas: 18 PPM · Hoy: 27 PPM (+45 %)'),
+      screen.getByText('Hace 2 semanas: 18 PPM · Última prueba: 27 PPM (+45 %)'),
     ).toBeInTheDocument()
   })
 
@@ -97,7 +97,7 @@ describe('ProgressPage', () => {
     await renderProgress()
 
     expect(
-      screen.getByText('Hace 2 semanas: 30 PPM · Hoy: 24 PPM (−20 %)'),
+      screen.getByText('Hace 2 semanas: 30 PPM · Última prueba: 24 PPM (−20 %)'),
     ).toBeInTheDocument()
     expect(screen.getByText('Es normal tener días más lentos.')).toBeInTheDocument()
   })
@@ -109,7 +109,7 @@ describe('ProgressPage', () => {
 
     await renderProgress()
     expect(
-      screen.getByText('Hace 5 días: 20 PPM · Hoy: 22 PPM (+10 %)'),
+      screen.getByText('Hace 5 días: 20 PPM · Última prueba: 22 PPM (+10 %)'),
     ).toBeInTheDocument()
   })
 
@@ -120,8 +120,26 @@ describe('ProgressPage', () => {
 
     await renderProgress()
     expect(
-      screen.getByText('Hace 1 semana: 20 PPM · Hoy: 22 PPM (+10 %)'),
+      screen.getByText('Hace 1 semana: 20 PPM · Última prueba: 22 PPM (+10 %)'),
     ).toBeInTheDocument()
+  })
+
+  it('dice "Hoy" solo cuando la última referencia es de hoy', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 4, 20, 10, 0))
+    try {
+      await saveProfile(makeProfile())
+      await persistResult(makeResult('reference', new Date(2026, 4, 5, 10), { wpm: 18 }))
+      await persistResult(makeResult('reference', new Date(2026, 4, 20, 9), { wpm: 27 }))
+
+      await renderProgress()
+
+      expect(
+        screen.getByText('Hace 2 semanas: 18 PPM · Hoy: 27 PPM (+50 %)'),
+      ).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('sin datos muestra el mensaje para hacer la prueba semanal', async () => {

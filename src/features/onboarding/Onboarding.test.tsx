@@ -3,6 +3,32 @@ import App from '../../App'
 import { REFERENCE_TEXTS } from '../../content/reference'
 import { clearAll, getProfile, listResults } from '../../data/db'
 
+const dbFailures = vi.hoisted(() => ({
+  addResult: 0,
+  saveProfile: 0,
+}))
+
+vi.mock('../../data/db', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../data/db')>()
+  return {
+    ...actual,
+    addResult: async (input: Parameters<typeof actual.addResult>[0]) => {
+      if (dbFailures.addResult > 0) {
+        dbFailures.addResult -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.addResult(input)
+    },
+    saveProfile: async (profile: Parameters<typeof actual.saveProfile>[0]) => {
+      if (dbFailures.saveProfile > 0) {
+        dbFailures.saveProfile -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.saveProfile(profile)
+    },
+  }
+})
+
 const PLACEMENT_TEXT = REFERENCE_TEXTS[0] as string
 const HONEST_TEXT =
   'Al principio irás más lento. Escribir con dos dedos tiene un techo; al tacto no.'
@@ -39,6 +65,8 @@ async function reachPlacementTest(): Promise<void> {
 }
 
 beforeEach(async () => {
+  dbFailures.addResult = 0
+  dbFailures.saveProfile = 0
   localStorage.clear()
   await clearAll()
   window.location.hash = '#/'
@@ -89,7 +117,7 @@ describe('Onboarding', () => {
 
     expect(await screen.findByText('Paso 5 de 5')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Ruta: Aprender desde cero' })).toBeInTheDocument()
-    expect(screen.getByText('0.8 PPM')).toBeInTheDocument()
+    expect(screen.getByText('1 PPM')).toBeInTheDocument()
     expect(screen.getByText('100 %')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
 
@@ -124,12 +152,17 @@ describe('Onboarding', () => {
     expect(storedSettings).toMatchObject({ fontSize: 28, layout: 'es' })
   })
 
-  it('muestra las opciones de tamaño de letra y aplica la elegida', async () => {
+  it('muestra las opciones de tamaño de letra con Normal (26 px) preseleccionada y aplica la elegida', async () => {
     await renderOnboarding()
 
-    expect(screen.getByRole('button', { name: 'Normal 24 px' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Normal 26 px' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Grande 28 px' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Muy grande 32 px' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Normal 26 px' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(document.documentElement.style.getPropertyValue('--practice-size')).toBe('26px')
 
     fireEvent.click(screen.getByRole('button', { name: 'Muy grande 32 px' }))
     expect(screen.getByRole('button', { name: 'Muy grande 32 px' })).toHaveAttribute(
@@ -138,8 +171,8 @@ describe('Onboarding', () => {
     )
     expect(document.documentElement.style.getPropertyValue('--practice-size')).toBe('32px')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Normal 24 px' }))
-    expect(document.documentElement.style.getPropertyValue('--practice-size')).toBe('24px')
+    fireEvent.click(screen.getByRole('button', { name: 'Normal 26 px' }))
+    expect(document.documentElement.style.getPropertyValue('--practice-size')).toBe('26px')
     expect(screen.getByRole('button', { name: 'Muy grande 32 px' })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -213,5 +246,37 @@ describe('Onboarding', () => {
       chars: 82,
       errors: 0,
     })
+  })
+
+  it('si falla el guardado muestra un mensaje tranquilo y al reintentar no duplica la referencia', async () => {
+    await reachPlacementTest()
+
+    press('p', 1000)
+    press('o', 2000)
+    press('r', 3000)
+    press(' ', 61_000)
+    await screen.findByText('Paso 4 de 5')
+    fireEvent.click(screen.getByRole('button', { name: 'Sí' }))
+    await screen.findByText('Paso 5 de 5')
+
+    dbFailures.saveProfile = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+
+    expect(
+      await screen.findByText('No pudimos guardar. Intenta de nuevo.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Empezar' })).toBeEnabled()
+    expect(await getProfile()).toBeNull()
+    expect(await listResults()).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/')
+    })
+
+    expect(await getProfile()).toMatchObject({ route: 'aprender', stageId: 1, onboarded: true })
+    const results = await listResults()
+    expect(results).toHaveLength(1)
+    expect(results[0]).toMatchObject({ kind: 'reference', wpm: 0.8, chars: 4 })
   })
 })

@@ -39,15 +39,32 @@ describe('BlockResult', () => {
     vi.useRealTimers()
   })
 
-  it('muestra velocidad, precisión y el botón Continuar', () => {
+  it('muestra velocidad redondeada, precisión y el botón Continuar', () => {
     const { onContinue } = renderResult()
 
-    expect(screen.getByText('22.4 PPM')).toBeInTheDocument()
+    expect(screen.getByText('22 PPM')).toBeInTheDocument()
     expect(screen.getByText('95 %')).toBeInTheDocument()
     expect(screen.getByText('Lección completada.')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(onContinue).toHaveBeenCalledTimes(1)
+  })
+
+  it('muestra el mensaje sobrio de curso completo sin anunciar una etapa nueva', () => {
+    renderResult({
+      kind: 'lesson',
+      event: 'course-complete',
+      summary: { wpm: 14.6, accuracy: 0.96, chars: 140, errors: 5 },
+    })
+
+    expect(screen.getByText('Curso completo')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Terminaste el curso. Desde ahora tus sesiones se centran en tus teclas más lentas.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Nueva etapa/)).toBeNull()
+    expect(screen.getByText('15 PPM')).toBeInTheDocument()
   })
 
   it('tras una etapa superada muestra la nueva etapa con sus teclas nuevas', () => {

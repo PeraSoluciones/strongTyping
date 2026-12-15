@@ -14,6 +14,48 @@ import {
   type Result,
 } from '../../data/db'
 
+const dbFailures = vi.hoisted(() => ({
+  addResult: 0,
+  saveStats: 0,
+  saveProfile: 0,
+  addSession: 0,
+}))
+
+vi.mock('../../data/db', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../data/db')>()
+  return {
+    ...actual,
+    addResult: async (result: Parameters<typeof actual.addResult>[0]) => {
+      if (dbFailures.addResult > 0) {
+        dbFailures.addResult -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.addResult(result)
+    },
+    saveStats: async (stats: Parameters<typeof actual.saveStats>[0]) => {
+      if (dbFailures.saveStats > 0) {
+        dbFailures.saveStats -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.saveStats(stats)
+    },
+    saveProfile: async (profile: Parameters<typeof actual.saveProfile>[0]) => {
+      if (dbFailures.saveProfile > 0) {
+        dbFailures.saveProfile -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.saveProfile(profile)
+    },
+    addSession: async (session: Parameters<typeof actual.addSession>[0]) => {
+      if (dbFailures.addSession > 0) {
+        dbFailures.addSession -= 1
+        throw new Error('fallo simulado')
+      }
+      return actual.addSession(session)
+    },
+  }
+})
+
 const FAKE_NOW = new Date(2026, 4, 20, 10, 0, 0)
 const THIS_WEEK_REFERENCE_AT = new Date(2026, 4, 19, 12, 0, 0).toISOString()
 const PROMPT_QUESTION = '¿Probamos sin mirar el teclado en pantalla?'
@@ -145,6 +187,10 @@ async function renderSession(): Promise<void> {
 
 describe('SessionRunner', () => {
   beforeEach(async () => {
+    dbFailures.addResult = 0
+    dbFailures.saveStats = 0
+    dbFailures.saveProfile = 0
+    dbFailures.addSession = 0
     await clearAll()
     localStorage.clear()
     window.location.hash = '#/'
@@ -171,6 +217,8 @@ describe('SessionRunner', () => {
 
     expect(document.querySelector('[aria-live="polite"]')).not.toBeNull()
     expect(screen.getByRole('progressbar', { name: 'Avance del ejercicio' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Teclado en pantalla' })).toBeInTheDocument()
+    expect(document.querySelector('svg.hands')).not.toBeNull()
   })
 
   it('antepone la referencia semanal, rota los textos y no alimenta las estadísticas', async () => {
@@ -198,6 +246,8 @@ describe('SessionRunner', () => {
     expect(document.querySelector('.typing-line__window')?.textContent).toBe(
       REFERENCE_TEXTS[2].slice(0, 40),
     )
+    expect(screen.queryByRole('group', { name: 'Teclado en pantalla' })).toBeNull()
+    expect(document.querySelector('svg.hands')).toBeNull()
 
     const typed = typeUntilSpace()
     expect(typed.join('')).toBe('leer ')
@@ -258,15 +308,35 @@ describe('SessionRunner', () => {
     expect(screen.getByRole('button', { name: 'Salir de la sesión' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Saltar pausa' }))
     expect(screen.getByText('Paso 5 de 6 · Práctica de texto real')).toBeInTheDocument()
+    expect(
+      screen.getByText('Frases en español para practicar con texto de verdad.'),
+    ).toBeInTheDocument()
 
     const real = await startAndFinishBlock(180)
     countChars(typedCounts, real)
     continueBlock()
     expect(screen.getByText('Paso 6 de 6 · Mini-prueba')).toBeInTheDocument()
+    expect(
+      screen.getByText('Un minuto con las teclas de tu etapa para registrar tu avance.'),
+    ).toBeInTheDocument()
 
+    dbFailures.addSession = 1
     const mini = await startAndFinishBlock(60)
     countChars(typedCounts, mini)
-    const miniWpm = screen.getByText(/^\d+(\.\d+)? PPM$/).textContent ?? ''
+    expect(screen.getByText('No pudimos guardar. Intenta de nuevo.')).toBeInTheDocument()
+    expect(await listSessions()).toHaveLength(6)
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await settle()
+
+    expect(screen.getByText('Mini-prueba guardada.')).toBeInTheDocument()
+    const sessionsBeforeContinue = await listSessions()
+    expect(sessionsBeforeContinue).toHaveLength(7)
+    expect(sessionsBeforeContinue[sessionsBeforeContinue.length - 1].completed).toBe(true)
+    const miniWpm = screen.getByText(/^\d+ PPM$/).textContent ?? ''
+    const storedMini = (await listResults()).find((result) => result.kind === 'mini')
+    expect(storedMini).toBeDefined()
+    expect(miniWpm).toBe(`${Math.round(storedMini?.wpm ?? 0)} PPM`)
+
     continueBlock()
     await settle()
 
@@ -274,6 +344,7 @@ describe('SessionRunner', () => {
     expect(screen.getByText(SESSION_END_MESSAGE)).toBeInTheDocument()
     const pointMetric = screen.getByText('Punto del día').closest('div')
     expect(pointMetric).toHaveTextContent(miniWpm)
+    expect(await listSessions()).toHaveLength(7)
     expect(screen.getByText('Racha').closest('div')).toHaveTextContent('7 días')
     const achievementsSection = screen.getByRole('heading', { name: 'Logros nuevos' }).parentElement
     expect(achievementsSection).not.toBeNull()
@@ -284,9 +355,6 @@ describe('SessionRunner', () => {
       within(achievementsSection as HTMLElement).queryByText('20 PPM por primera vez'),
     ).toBeNull()
 
-    const sessions = await listSessions()
-    expect(sessions).toHaveLength(7)
-    expect(sessions[sessions.length - 1].completed).toBe(true)
     const sessionResults = (await listResults()).filter(
       (result) => result.id !== seededReference.id,
     )
@@ -495,5 +563,98 @@ describe('SessionRunner', () => {
       errors: 0,
     })
     expect(result?.wpm).toBe(Math.round((typedCount / 5) * 10) / 10)
+  })
+
+  it('si falla el guardado de un bloque muestra un mensaje tranquilo y al reintentar no duplica el resultado', async () => {
+    await saveProfile(makeProfile({ route: 'aprender', stageId: 19 }))
+    await persistResult(referenceResult())
+    useSessionFakeTimers()
+    await renderSession()
+
+    dbFailures.saveStats = 1
+    await startAndFinishBlock(60)
+
+    expect(screen.getByText('No pudimos guardar. Intenta de nuevo.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toHaveFocus()
+    expect((await listResults()).filter((result) => result.kind === 'warmup')).toHaveLength(1)
+    expect(await getStats()).toEqual({})
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await settle()
+
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument()
+    expect((await listResults()).filter((result) => result.kind === 'warmup')).toHaveLength(1)
+    expect(Object.keys(await getStats()).length).toBeGreaterThan(0)
+  })
+
+  it('si falla el guardado del perfil tras subir de etapa, reintentar completa el bloque sin duplicar el resultado', async () => {
+    await saveProfile(makeProfile({ route: 'aprender', stageId: 1 }))
+    await persistResult(referenceResult({ stageId: 1 }))
+    useSessionFakeTimers()
+    await renderSession()
+
+    await startAndFinishBlock(60)
+    continueBlock()
+    expect(screen.getByText('Paso 2 de 6 · Lección')).toBeInTheDocument()
+
+    dbFailures.saveProfile = 1
+    await startAndFinishBlock(180, 125)
+
+    expect(screen.getByText('No pudimos guardar. Intenta de nuevo.')).toBeInTheDocument()
+    expect(await getProfile()).toMatchObject({ stageId: 1 })
+    expect((await listResults()).filter((result) => result.kind === 'lesson')).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await settle()
+
+    expect(screen.getByText('Lección superada.')).toBeInTheDocument()
+    expect(await getProfile()).toMatchObject({ stageId: 2 })
+    expect((await listResults()).filter((result) => result.kind === 'lesson')).toHaveLength(1)
+  })
+
+  it('al superar la última etapa cambia a Solo práctica y muestra "Curso completo"', async () => {
+    await saveProfile(makeProfile({ route: 'acelerada', stageId: 19 }))
+    await persistResult(referenceResult({ stageId: 19 }))
+    useSessionFakeTimers()
+    await renderSession()
+
+    await startAndFinishBlock(60)
+    continueBlock()
+    expect(screen.getByText('Paso 2 de 7 · Prueba de salto')).toBeInTheDocument()
+    expect(
+      screen.getByText('Para pasar de etapa: al menos 12 PPM y 92 % de precisión.'),
+    ).toBeInTheDocument()
+    await startAndFinishBlock(30, 35)
+
+    expect(screen.getByText('Curso completo')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Terminaste el curso. Desde ahora tus sesiones se centran en tus teclas más lentas.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Nueva etapa/)).toBeNull()
+    expect(await getProfile()).toMatchObject({ route: 'tacto', stageId: 19 })
+  })
+
+  it('en etapas tempranas el bloque de texto real no promete frases', async () => {
+    await saveProfile(makeProfile({ route: 'aprender', stageId: 1 }))
+    await persistResult(referenceResult({ stageId: 1 }))
+    useSessionFakeTimers()
+    await renderSession()
+
+    await startAndFinishBlock(60)
+    continueBlock()
+    await startAndFinishBlock(180)
+    continueBlock()
+    await startAndFinishBlock(180)
+    continueBlock()
+    expect(screen.getByText('Paso 4 de 6 · Pausa')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar pausa' }))
+
+    expect(screen.getByText('Paso 5 de 6 · Práctica de texto real')).toBeInTheDocument()
+    expect(screen.getByText('Palabras con las letras que ya conoces.')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Frases en español para practicar con texto de verdad.'),
+    ).toBeNull()
   })
 })

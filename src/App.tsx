@@ -80,6 +80,7 @@ function AppRoutes() {
       <Route path="/libre" element={<FreePractice />} />
       <Route path="/ajustes" element={<SettingsPage />} />
       <Route path="/bienvenida" element={<Onboarding />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

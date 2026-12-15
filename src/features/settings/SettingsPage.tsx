@@ -3,6 +3,7 @@ import { importData, exportData } from '../../data/backup'
 import { useAppData } from '../../data/AppDataContext'
 import type { Route } from '../../data/db'
 import { localDay } from '../../domain/progress'
+import { startingStage } from '../../domain/routing'
 import { useSettings } from './SettingsContext'
 
 const FONT_SIZES = [20, 24, 26, 28, 32] as const
@@ -46,6 +47,7 @@ const DATA_NOTE =
   'Tus datos se guardan solo en este navegador. Puedes descargarlos para tener una copia.'
 const CLEAR_PROMPT =
   'Esto borra tu perfil, tu progreso y tus ajustes guardados en este navegador. No se puede deshacer. ¿Quieres continuar?'
+const SAVE_ERROR = 'No pudimos guardar. Intenta de nuevo.'
 
 type Feedback = { tone: 'ok' | 'error'; text: string }
 type PendingImport = { name: string; json: string }
@@ -127,13 +129,18 @@ export function SettingsPage() {
       return
     }
     const resetsToFirstStage = profile.route === 'tacto' && route !== 'tacto'
-    const nextProfile = resetsToFirstStage
-      ? { ...profile, route, stageId: 1 }
+    const resetsStage = resetsToFirstStage || route === 'tacto'
+    const nextProfile = resetsStage
+      ? { ...profile, route, stageId: startingStage(route) }
       : { ...profile, route }
-    await saveProfile(nextProfile)
-    setRouteMessage(
-      resetsToFirstStage ? 'Ruta guardada. Empiezas en la etapa 1.' : 'Ruta guardada.',
-    )
+    try {
+      await saveProfile(nextProfile)
+      setRouteMessage(
+        resetsToFirstStage ? 'Ruta guardada. Empiezas en la etapa 1.' : 'Ruta guardada.',
+      )
+    } catch {
+      setRouteMessage(SAVE_ERROR)
+    }
   }
 
   const handleExport = async () => {
@@ -184,20 +191,26 @@ export function SettingsPage() {
       return
     }
     setBusy(true)
-    const outcome = await importData(pendingImport.json)
-    setPendingImport(null)
-    if (!outcome.ok) {
+    setFeedback(null)
+    try {
+      const outcome = await importData(pendingImport.json)
+      if (!outcome.ok) {
+        setPendingImport(null)
+        setFeedback({ tone: 'error', text: outcome.error })
+        return
+      }
+      await reload()
+      reloadFromStorage()
+      setPendingImport(null)
+      setFeedback({
+        tone: 'ok',
+        text: 'Datos cargados. Tu perfil, tu progreso y tus ajustes se reemplazaron.',
+      })
+    } catch {
+      setFeedback({ tone: 'error', text: SAVE_ERROR })
+    } finally {
       setBusy(false)
-      setFeedback({ tone: 'error', text: outcome.error })
-      return
     }
-    await reload()
-    reloadFromStorage()
-    setBusy(false)
-    setFeedback({
-      tone: 'ok',
-      text: 'Datos cargados. Tu perfil, tu progreso y tus ajustes se reemplazaron.',
-    })
   }
 
   const startClear = () => {
@@ -211,11 +224,17 @@ export function SettingsPage() {
       return
     }
     setBusy(true)
-    await clearAll()
-    clearStoredKeys()
-    await reload()
-    reloadFromStorage()
-    setBusy(false)
+    setFeedback(null)
+    try {
+      await clearAll()
+      clearStoredKeys()
+      await reload()
+      reloadFromStorage()
+    } catch {
+      setFeedback({ tone: 'error', text: SAVE_ERROR })
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -354,7 +373,14 @@ export function SettingsPage() {
         </div>
         <p className="settings__note">{ROUTE_NOTE}</p>
         {routeMessage !== null && (
-          <p className="settings__feedback" role="status">
+          <p
+            className={
+              routeMessage === SAVE_ERROR
+                ? 'settings__feedback settings__feedback--error'
+                : 'settings__feedback'
+            }
+            role={routeMessage === SAVE_ERROR ? 'alert' : 'status'}
+          >
             {routeMessage}
           </p>
         )}

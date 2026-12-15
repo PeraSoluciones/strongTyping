@@ -136,6 +136,26 @@ describe('FreePractice', () => {
     expect(screen.queryByText('Hecho hoy')).toBeNull()
   })
 
+  it('muestra una nota tranquila en vez de retos cuando aún no conoces todas las letras', async () => {
+    await renderFreePractice({ ...PROFILE, route: 'aprender', stageId: 16 })
+
+    expect(screen.getByRole('heading', { name: 'Retos del día' })).toBeInTheDocument()
+    expect(
+      screen.getByText('Los retos se abren cuando conozcas todas las letras.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Escribe este refrán sin errores' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Empezar reto/ })).toBeNull()
+  })
+
+  it('abre los retos del día en la etapa 17', async () => {
+    await renderFreePractice({ ...PROFILE, route: 'aprender', stageId: 17 })
+
+    expect(screen.getByRole('heading', { name: 'Escribe este refrán sin errores' })).toBeInTheDocument()
+    expect(
+      screen.queryByText('Los retos se abren cuando conozcas todas las letras.'),
+    ).toBeNull()
+  })
+
   it('terminar una práctica libre añade un Result free, actualiza stats y no crea SessionLog', async () => {
     await renderFreePractice()
 
@@ -159,6 +179,7 @@ describe('FreePractice', () => {
     expect(await screen.findByText(FREE_DONE_MESSAGE)).toBeInTheDocument()
     expect(screen.getByText('Velocidad')).toBeInTheDocument()
     expect(screen.getByText('Precisión')).toBeInTheDocument()
+    expect(screen.getByText(/^\d+ PPM$/)).toBeInTheDocument()
 
     const results = await listResults()
     expect(results).toHaveLength(1)

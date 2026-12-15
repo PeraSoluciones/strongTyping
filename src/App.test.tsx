@@ -192,4 +192,17 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Progreso' })).toBeInTheDocument()
     expect(window.location.hash).toBe('#/progreso')
   })
+
+  it('redirige una ruta desconocida a Inicio', async () => {
+    await saveProfile(ONBOARDED_PROFILE)
+    window.location.hash = '#/ruta-desconocida'
+    render(<App />)
+
+    expect(
+      await screen.findByRole('button', { name: 'Empezar sesión de hoy' }),
+    ).toBeInTheDocument()
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/')
+    })
+  })
 })
