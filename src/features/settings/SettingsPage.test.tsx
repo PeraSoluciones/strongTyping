@@ -81,9 +81,13 @@ describe('SettingsPage', () => {
     await renderSettings()
 
     const group = screen.getByRole('group', { name: 'Tamaño de letra' })
-    for (const label of ['20 px', '24 px', '28 px', '32 px']) {
+    for (const label of ['20 px', '24 px', '26 px', '28 px', '32 px']) {
       expect(within(group).getByRole('button', { name: label })).toBeInTheDocument()
     }
+    expect(within(group).getByRole('button', { name: '26 px' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     expect(screen.getByText('Así se verá el texto de práctica.')).toBeInTheDocument()
 
     fireEvent.click(within(group).getByRole('button', { name: '32 px' }))

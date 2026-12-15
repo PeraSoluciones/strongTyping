@@ -26,6 +26,7 @@ import { BlockResult } from './BlockResult'
 import { PauseBlock } from './PauseBlock'
 
 const SESSION_END_MESSAGE = 'Por hoy es suficiente. Volver mañana ayuda a fijar lo aprendido.'
+const EXIT_PROMPT = '¿Salir? Lo que ya terminaste queda guardado.'
 const UNLOCK_ACCURACY_PERCENT = 92
 
 const BLOCK_LABELS: Record<BlockKind, string> = {
@@ -176,6 +177,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
   const [summary, setSummary] = useState<SessionSummary | null>(null)
   const [stageId, setStageId] = useState(snapshot.profile.stageId)
   const [hidden, setHidden] = useState(() => document.visibilityState === 'hidden')
+  const [confirmingExit, setConfirmingExit] = useState(false)
 
   const profileRef = useRef(snapshot.profile)
   const statsRef = useRef(snapshot.stats)
@@ -186,6 +188,8 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
   const finishingRef = useRef(false)
   const sectionRef = useRef<HTMLElement>(null)
   const enterActionRef = useRef<() => void>(() => {})
+  const exitButtonRef = useRef<HTMLButtonElement>(null)
+  const cancelExitRef = useRef<HTMLButtonElement>(null)
 
   const current = blocks[stepIndex]
   const enterActive =
@@ -196,6 +200,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
     if (block === undefined || block.kind === 'pause') {
       return
     }
+    setConfirmingExit(false)
     const stageId = profileRef.current.stageId
     const referenceCount = resultsRef.current.filter(
       (result) => result.kind === 'reference',
@@ -221,6 +226,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
         return
       }
       activeBlockRef.current = null
+      setConfirmingExit(false)
 
       const blockSummary = summarize(result.strokes, result.elapsedMs)
       const saved = await addResult({
@@ -267,6 +273,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
       return
     }
     finishingRef.current = true
+    setConfirmingExit(false)
 
     const session = await addSession({ completed: true })
     sessionsRef.current = [...sessionsRef.current, session]
@@ -292,6 +299,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
   }, [addSession])
 
   const advance = useCallback(() => {
+    setConfirmingExit(false)
     if (stepIndex + 1 >= blocks.length) {
       void finishSession()
       return
@@ -314,7 +322,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
   }, [advance, navigate, phase, startBlock, summary])
 
   useEffect(() => {
-    if (!enterActive) {
+    if (!enterActive || confirmingExit) {
       return
     }
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -332,7 +340,13 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [enterActive])
+  }, [enterActive, confirmingExit])
+
+  useEffect(() => {
+    if (confirmingExit) {
+      cancelExitRef.current?.focus()
+    }
+  }, [confirmingExit])
 
   useEffect(() => {
     if (summary === null && (phase === 'exercise' || current?.kind === 'pause')) {
@@ -340,6 +354,19 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
     }
     sectionRef.current?.querySelector<HTMLButtonElement>('[data-primary="true"]')?.focus()
   }, [current?.kind, phase, stepIndex, summary])
+
+  const cancelExit = () => {
+    setConfirmingExit(false)
+    if (phase === 'exercise') {
+      // Durante el ejercicio un botón enfocado bloquea la captura de teclas: devolvemos el foco al documento.
+      const active = document.activeElement
+      if (active instanceof HTMLElement) {
+        active.blur()
+      }
+      return
+    }
+    exitButtonRef.current?.focus()
+  }
 
   if (summary !== null) {
     return (
@@ -393,7 +420,35 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
 
   return (
     <section className="session" aria-labelledby="session-title" ref={sectionRef}>
-      <p className="session__step">{`Paso ${stepIndex + 1} de ${blocks.length} · ${label}`}</p>
+      <div className="session__top">
+        <p className="session__step">{`Paso ${stepIndex + 1} de ${blocks.length} · ${label}`}</p>
+        <button
+          type="button"
+          className="button session__exit"
+          ref={exitButtonRef}
+          aria-expanded={confirmingExit}
+          onClick={() => setConfirmingExit(true)}
+        >
+          Salir de la sesión
+        </button>
+      </div>
+      {confirmingExit && (
+        <div
+          className="session__confirm"
+          role="group"
+          aria-label="Confirmar salida de la sesión"
+        >
+          <p>{EXIT_PROMPT}</p>
+          <div className="session__actions">
+            <button type="button" className="button" onClick={() => navigate('/')}>
+              Sí, salir
+            </button>
+            <button type="button" className="button" ref={cancelExitRef} onClick={cancelExit}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
       <h1 id="session-title" className="session__title">
         {label}
       </h1>
@@ -426,7 +481,7 @@ function GuidedSession({ snapshot }: { snapshot: InitialSnapshot }) {
         <Exercise
           text={activeBlock.text}
           durationSec={current.seconds}
-          paused={hidden}
+          paused={hidden || confirmingExit}
           onNeedMore={activeBlock.onNeedMore}
           onDone={(result) => {
             void handleExerciseDone(result)

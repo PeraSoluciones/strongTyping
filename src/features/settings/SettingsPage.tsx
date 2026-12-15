@@ -5,7 +5,7 @@ import type { Route } from '../../data/db'
 import { localDay } from '../../domain/progress'
 import { useSettings } from './SettingsContext'
 
-const FONT_SIZES = [20, 24, 28, 32] as const
+const FONT_SIZES = [20, 24, 26, 28, 32] as const
 
 const THEME_OPTIONS = [
   { id: 'light', label: 'Claro' },

@@ -20,6 +20,7 @@ const PROMPT_QUESTION = '¿Probamos sin mirar el teclado en pantalla?'
 const SNOOZE_KEY = 'st.kbPromptSnoozeUntil'
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 const SESSION_END_MESSAGE = 'Por hoy es suficiente. Volver mañana ayuda a fijar lo aprendido.'
+const EXIT_PROMPT = '¿Salir? Lo que ya terminaste queda guardado.'
 
 type ImmediateHost = { setImmediate?: (callback: () => void) => void }
 
@@ -238,6 +239,7 @@ describe('SessionRunner', () => {
     const warmup = await startAndFinishBlock(60)
     countChars(typedCounts, warmup)
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salir de la sesión' })).toBeInTheDocument()
     continueBlock()
 
     expect(screen.getByText('Paso 2 de 6 · Práctica de tus teclas débiles')).toBeInTheDocument()
@@ -253,6 +255,7 @@ describe('SessionRunner', () => {
     continueBlock()
 
     expect(screen.getByText('Paso 4 de 6 · Pausa')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salir de la sesión' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Saltar pausa' }))
     expect(screen.getByText('Paso 5 de 6 · Práctica de texto real')).toBeInTheDocument()
 
@@ -377,6 +380,75 @@ describe('SessionRunner', () => {
       showKeyboard?: boolean
     }
     expect(storedSettings.showKeyboard).toBe(true)
+  })
+
+  it('ofrece «Salir de la sesión» con confirmación en cada bloque y vuelve a Inicio sin registrar sesión completada', async () => {
+    await saveProfile(makeProfile({ route: 'aprender', stageId: 19 }))
+    await persistResult(referenceResult())
+    useSessionFakeTimers()
+
+    await renderSession()
+    expect(screen.getByText('Paso 1 de 6 · Calentamiento')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salir de la sesión' }))
+    expect(screen.getByText(EXIT_PROMPT)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByText(EXIT_PROMPT)).toBeNull()
+    expect(screen.getByText('Paso 1 de 6 · Calentamiento')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
+    expect(screen.getByRole('button', { name: 'Salir de la sesión' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Salir de la sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, salir' }))
+
+    await settle()
+    expect(window.location.hash).toBe('#/')
+    expect(screen.getByRole('button', { name: 'Empezar sesión de hoy' })).toBeInTheDocument()
+    expect(await listSessions()).toEqual([])
+    expect(await listResults()).toHaveLength(1)
+  })
+
+  it('al cancelar la salida durante un ejercicio la escritura continúa con normalidad', async () => {
+    await saveProfile(makeProfile({ route: 'aprender', stageId: 19 }))
+    await persistResult(referenceResult())
+    useSessionFakeTimers()
+
+    await renderSession()
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salir de la sesión' }))
+    expect(screen.getByText(EXIT_PROMPT)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    const typed = typeUntilSpace(2)
+    advance(60 * 1000 + 100)
+    await settle()
+
+    expect(typed.length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument()
+    const warmup = (await listResults()).find((result) => result.kind === 'warmup')
+    expect(warmup).toMatchObject({ kind: 'warmup', accuracy: 1, chars: typed.length })
+  })
+
+  it('permite salir de un bloque iniciado sin escribir nada', async () => {
+    await saveProfile(makeProfile({ route: 'aprender', stageId: 19 }))
+    await persistResult(referenceResult())
+    useSessionFakeTimers()
+
+    await renderSession()
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
+    expect(document.querySelector('[aria-live="polite"]')).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salir de la sesión' }))
+    expect(screen.getByText(EXIT_PROMPT)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, salir' }))
+
+    await settle()
+    expect(window.location.hash).toBe('#/')
+    expect(screen.getByRole('button', { name: 'Empezar sesión de hoy' })).toBeInTheDocument()
+    expect(await listSessions()).toEqual([])
+    const results = await listResults()
+    expect(results).toHaveLength(1)
+    expect(results[0].kind).toBe('reference')
   })
 
   it('pausa el bloque cuando la pestaña se oculta y el tiempo oculto no cuenta en el resultado', async () => {
