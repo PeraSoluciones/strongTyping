@@ -22,6 +22,7 @@ export type ExerciseProps = {
 
 const NON_INTERCEPT_TAGS = new Set(['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'])
 const TICK_MS = 100
+const HARD_CAP_MS = 5000
 
 function isFormControl(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -214,6 +215,13 @@ export function Exercise({
       const activeElapsed = performance.now() - startedWall - pausedMsRef.current
       const state = captureRef.current
       setElapsedRatio(Math.min(1, Math.max(0, activeElapsed / durationMs)))
+
+      // Si el usuario se queda a mitad de palabra, el bloque termina igualmente al superar el tope.
+      if (activeElapsed >= durationMs + HARD_CAP_MS) {
+        timeUpRef.current = true
+        finish(state, Math.max(activeElapsed, durationMs))
+        return
+      }
 
       if (activeElapsed >= durationMs) {
         timeUpRef.current = true

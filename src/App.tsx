@@ -2,6 +2,7 @@ import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react
 import { AppDataProvider, useAppData } from './data/AppDataContext'
 import { HomePage } from './features/home/HomePage'
 import { Onboarding } from './features/onboarding/Onboarding'
+import { SessionRunner } from './features/session/SessionRunner'
 import { SettingsProvider } from './features/settings/SettingsContext'
 
 const NAV_ITEMS = [
@@ -37,7 +38,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route path="/sesion" element={<SectionPending title="Sesión de hoy" />} />
+      <Route path="/sesion" element={<SessionRunner />} />
       <Route path="/progreso" element={<SectionPending title="Progreso" />} />
       <Route path="/libre" element={<SectionPending title="Práctica libre" />} />
       <Route path="/ajustes" element={<SectionPending title="Ajustes" />} />

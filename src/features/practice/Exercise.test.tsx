@@ -378,6 +378,27 @@ describe('Exercise con duración', () => {
     expect(result.elapsedMs).toBe(1100)
   })
 
+  it('termina a mitad de palabra al superar 5 s extra de tiempo activo', () => {
+    const view = renderExercise({ text: 'ab cd', durationSec: 1 })
+
+    press('a', { t: 1000 })
+    press('b', { t: 2000 })
+    expect(view.onDone).not.toHaveBeenCalled()
+
+    act(() => {
+      vi.advanceTimersByTime(5900)
+    })
+    expect(view.onDone).not.toHaveBeenCalled()
+
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    expect(view.onDone).toHaveBeenCalledTimes(1)
+    const result = view.onDone.mock.calls[0][0]
+    expect(result.strokes).toHaveLength(2)
+    expect(result.elapsedMs).toBe(6000)
+  })
+
   it('pide más texto con onNeedMore cuando el texto se acaba antes del tiempo', () => {
     const onNeedMore = vi.fn((): string => '')
     onNeedMore.mockReturnValueOnce(' cd')

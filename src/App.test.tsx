@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App'
-import { clearAll, saveProfile, type Profile } from './data/db'
+import { addSession, clearAll, saveProfile, type Profile } from './data/db'
+
+const SESSION_END_MESSAGE = 'Por hoy es suficiente. Volver mañana ayuda a fijar lo aprendido.'
 
 const ONBOARDED_PROFILE: Profile = {
   createdAt: '2026-05-01T12:00:00.000Z',
@@ -34,6 +36,29 @@ describe('App', () => {
     fireEvent.click(startButton)
 
     expect(window.location.hash).toBe('#/sesion')
+    expect(await screen.findByText('Paso 1 de 7 · Prueba de referencia')).toBeInTheDocument()
+  })
+
+  it('muestra "Practicar otra vez" y la sugerencia de cierre si ya hubo sesión completa hoy', async () => {
+    await saveProfile(ONBOARDED_PROFILE)
+    await addSession({ id: 'today', at: new Date().toISOString(), completed: true })
+    render(<App />)
+
+    const againButton = await screen.findByRole('button', { name: 'Practicar otra vez' })
+    expect(screen.queryByRole('button', { name: 'Empezar sesión de hoy' })).toBeNull()
+    expect(screen.getByText(SESSION_END_MESSAGE)).toBeInTheDocument()
+
+    fireEvent.click(againButton)
+    expect(window.location.hash).toBe('#/sesion')
+  })
+
+  it('mantiene "Empezar sesión de hoy" si la sesión de hoy no se completó', async () => {
+    await saveProfile(ONBOARDED_PROFILE)
+    await addSession({ id: 'today', at: new Date().toISOString(), completed: false })
+    render(<App />)
+
+    expect(await screen.findByRole('button', { name: 'Empezar sesión de hoy' })).toBeInTheDocument()
+    expect(screen.queryByText(SESSION_END_MESSAGE)).toBeNull()
   })
 
   it('aplica el tema claro por defecto en <html>', () => {
