@@ -24,6 +24,58 @@ const NON_INTERCEPT_TAGS = new Set(['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'])
 const TICK_MS = 100
 const HARD_CAP_MS = 5000
 
+const CLICK_DURATION_SEC = 0.03
+const CLICK_FREQUENCY_HZ = 620
+const CLICK_GAIN = 0.05
+const CLICK_MIN_GAIN = 0.0001
+
+type AudioContextConstructor = new () => AudioContext
+
+let clickContext: AudioContext | null = null
+
+function audioContextConstructor(): AudioContextConstructor | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  const candidate = window as Window & {
+    AudioContext?: AudioContextConstructor
+    webkitAudioContext?: AudioContextConstructor
+  }
+  return candidate.AudioContext ?? candidate.webkitAudioContext ?? null
+}
+
+// Click suave, creado en la primera pulsación para no abrir audio antes de tiempo.
+function playKeyClick(): void {
+  const Constructor = audioContextConstructor()
+  if (Constructor === null) {
+    return
+  }
+  try {
+    if (clickContext === null) {
+      clickContext = new Constructor()
+    }
+    const context = clickContext
+    if (context.state === 'suspended') {
+      void context.resume().catch(() => {})
+    }
+    const oscillator = context.createOscillator()
+    const gain = context.createGain()
+    oscillator.type = 'triangle'
+    oscillator.frequency.value = CLICK_FREQUENCY_HZ
+    gain.gain.setValueAtTime(CLICK_GAIN, context.currentTime)
+    gain.gain.exponentialRampToValueAtTime(
+      CLICK_MIN_GAIN,
+      context.currentTime + CLICK_DURATION_SEC,
+    )
+    oscillator.connect(gain)
+    gain.connect(context.destination)
+    oscillator.start()
+    oscillator.stop(context.currentTime + CLICK_DURATION_SEC)
+  } catch {
+    // Sin WebAudio el ejercicio sigue funcionando igual.
+  }
+}
+
 function isFormControl(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
@@ -154,6 +206,13 @@ export function Exercise({
         return
       }
 
+      if (settings.keySound && next.strokes.length > current.strokes.length) {
+        const lastStroke = next.strokes[next.strokes.length - 1]
+        if (lastStroke.correct) {
+          playKeyClick()
+        }
+      }
+
       if (next.startedAt !== null && startedWallRef.current === null) {
         startedWallRef.current = performance.now()
       }
@@ -196,7 +255,7 @@ export function Exercise({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [paused, durationMs, commit, finish])
+  }, [paused, durationMs, commit, finish, settings.keySound])
 
   useEffect(() => {
     if (durationMs === null || paused || capture.startedAt === null || doneRef.current) {

@@ -164,6 +164,12 @@ a {
   font-size: 1.25rem;
 }
 
+.button:disabled,
+.choice-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
 .home {
   display: grid;
   gap: var(--space-6);
@@ -1279,6 +1285,234 @@ a {
   margin-left: auto;
   color: var(--color-text-muted);
   font-size: 0.9375rem;
+}
+
+/* Práctica libre */
+
+.free {
+  display: grid;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 54rem;
+  padding-block: clamp(var(--space-2), 4vh, var(--space-8));
+}
+
+.free__title {
+  font-size: clamp(2rem, 4vw + 1rem, 3rem);
+}
+
+.free__lead {
+  max-width: 44rem;
+  color: var(--color-text-muted);
+  font-size: 1.1875rem;
+}
+
+.free__section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.free__section-title {
+  font-size: 1.5rem;
+}
+
+.free__hint {
+  max-width: 44rem;
+  color: var(--color-text-muted);
+  font-size: 1.0625rem;
+}
+
+.free__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.free__challenges {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.challenge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.challenge[data-done='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.challenge__body {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 34rem;
+}
+
+.challenge__title {
+  font-size: 1.25rem;
+}
+
+.challenge__description {
+  color: var(--color-text-muted);
+  font-size: 1.0625rem;
+}
+
+.challenge__done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-accent-strong);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.free__result {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 44rem;
+}
+
+.free__subtitle {
+  font-size: 1.5rem;
+}
+
+.free__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.free__metric {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.free__metric dt {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.free__metric dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.free__message {
+  font-size: 1.1875rem;
+}
+
+/* Ajustes */
+
+.settings {
+  display: grid;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 54rem;
+  padding-block: clamp(var(--space-2), 4vh, var(--space-8));
+}
+
+.settings__title {
+  font-size: clamp(2rem, 4vw + 1rem, 3rem);
+}
+
+.settings__section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.settings__section-title {
+  font-size: 1.5rem;
+}
+
+.settings__field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.settings__label {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.settings__hint,
+.settings__note {
+  max-width: 44rem;
+  color: var(--color-text-muted);
+  font-size: 1.0625rem;
+}
+
+.settings__preview {
+  width: 100%;
+  max-width: 44rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--practice-size);
+  line-height: 1.5;
+}
+
+.settings__options {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 44rem;
+}
+
+.settings__options .choice-button {
+  width: 100%;
+}
+
+.settings__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.settings__confirm {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 44rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: 1.0625rem;
+}
+
+.settings__feedback {
+  max-width: 44rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: 1.0625rem;
+}
+
+.settings__feedback--error {
+  border-left-color: var(--color-error);
 }
 
 @media (prefers-reduced-motion: reduce) {

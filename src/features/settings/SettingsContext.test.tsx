@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { DEFAULT_SETTINGS, SettingsProvider, useSettings } from './SettingsContext'
 
 function SettingsProbe() {
-  const { settings, update } = useSettings()
+  const { settings, update, reloadFromStorage } = useSettings()
 
   return (
     <div>
@@ -12,6 +12,9 @@ function SettingsProbe() {
       <output data-testid="key-sound">{String(settings.keySound)}</output>
       <button type="button" onClick={() => update({ fontSize: 32, theme: 'dark' })}>
         Cambiar ajustes
+      </button>
+      <button type="button" onClick={reloadFromStorage}>
+        Recargar ajustes
       </button>
     </div>
   )
@@ -65,6 +68,27 @@ describe('SettingsContext', () => {
       fontSize: 32,
       theme: 'dark',
     })
+  })
+
+  it('recarga los ajustes desde localStorage al llamar reloadFromStorage', () => {
+    render(
+      <SettingsProvider>
+        <SettingsProbe />
+      </SettingsProvider>,
+    )
+    expect(screen.getByTestId('font-size')).toHaveTextContent('26')
+
+    localStorage.setItem(
+      'st.settings',
+      JSON.stringify({ ...DEFAULT_SETTINGS, fontSize: 20, theme: 'dark', layout: 'es' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Recargar ajustes' }))
+
+    expect(screen.getByTestId('font-size')).toHaveTextContent('20')
+    expect(screen.getByTestId('theme')).toHaveTextContent('dark')
+    expect(screen.getByTestId('layout')).toHaveTextContent('es')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement.style.getPropertyValue('--practice-size')).toBe('20px')
   })
 
   it('recupera los ajustes guardados y corrige valores inválidos', () => {

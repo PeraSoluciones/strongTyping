@@ -522,6 +522,123 @@ describe('Teclado en pantalla', () => {
   })
 })
 
+describe('Sonido de tecla', () => {
+  it('suena solo en aciertos cuando keySound está activo y no suena en errores', () => {
+    type FakeParam = {
+      value: number
+      setValueAtTime: ReturnType<typeof vi.fn>
+      exponentialRampToValueAtTime: ReturnType<typeof vi.fn>
+    }
+    type FakeOscillator = {
+      type: string
+      frequency: FakeParam
+      connect: ReturnType<typeof vi.fn>
+      start: ReturnType<typeof vi.fn>
+      stop: ReturnType<typeof vi.fn>
+    }
+
+    const contexts: { oscillators: FakeOscillator[]; gains: { gain: FakeParam }[] }[] = []
+
+    class FakeAudioContext {
+      state = 'running'
+      currentTime = 0
+      destination = {}
+      oscillators: FakeOscillator[] = []
+      gains: { gain: FakeParam }[] = []
+
+      constructor() {
+        contexts.push({ oscillators: this.oscillators, gains: this.gains })
+      }
+
+      createOscillator(): FakeOscillator {
+        const frequency: FakeParam = {
+          value: 0,
+          setValueAtTime: vi.fn(),
+          exponentialRampToValueAtTime: vi.fn(),
+        }
+        const oscillator: FakeOscillator = {
+          type: 'sine',
+          frequency,
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+        }
+        this.oscillators.push(oscillator)
+        return oscillator
+      }
+
+      createGain() {
+        const gain: FakeParam = {
+          value: 0,
+          setValueAtTime: vi.fn(),
+          exponentialRampToValueAtTime: vi.fn(),
+        }
+        const node = { gain, connect: vi.fn() }
+        this.gains.push(node)
+        return node
+      }
+
+      resume() {
+        return Promise.resolve()
+      }
+    }
+
+    const original = (window as Window & { AudioContext?: unknown }).AudioContext
+    Object.defineProperty(window, 'AudioContext', {
+      value: FakeAudioContext,
+      configurable: true,
+      writable: true,
+    })
+
+    try {
+      storeSettings({ keySound: false })
+      const silent = renderExercise({ text: 'fj' })
+      press('f')
+      expect(contexts).toHaveLength(0)
+      silent.unmount()
+
+      localStorage.clear()
+      storeSettings({ keySound: true })
+      const view = renderExercise({ text: 'fj' })
+
+      press('d')
+      expect(contexts).toHaveLength(0)
+
+      press('f')
+      expect(contexts).toHaveLength(1)
+      const context = contexts[0]
+      expect(context.oscillators).toHaveLength(1)
+      const first = context.oscillators[0]
+      expect(first.type).toBe('triangle')
+      expect(first.frequency.value).toBeGreaterThan(0)
+      expect(first.start).toHaveBeenCalledTimes(1)
+      expect(first.stop).toHaveBeenCalledTimes(1)
+      expect(first.stop.mock.calls[0][0]).toBeGreaterThan(0)
+      expect(context.gains[0].gain.setValueAtTime).toHaveBeenCalled()
+      expect(context.gains[0].gain.exponentialRampToValueAtTime).toHaveBeenCalled()
+      expect(context.gains[0].gain.setValueAtTime.mock.calls[0][0]).toBeLessThan(0.2)
+
+      press('x')
+      expect(context.oscillators).toHaveLength(1)
+
+      press('j')
+      expect(context.oscillators).toHaveLength(2)
+      expect(contexts).toHaveLength(1)
+      view.unmount()
+    } finally {
+      if (original === undefined) {
+        delete (window as Window & { AudioContext?: unknown }).AudioContext
+      } else {
+        Object.defineProperty(window, 'AudioContext', {
+          value: original,
+          configurable: true,
+          writable: true,
+        })
+      }
+    }
+  })
+})
+
 describe('Manos', () => {
   it('resalta el dedo que corresponde al siguiente carácter', () => {
     const view = renderExercise({ text: 'fj' })

@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -33,6 +34,7 @@ const MAX_FONT_SIZE = 32
 type SettingsContextValue = {
   settings: Settings
   update: (patch: Partial<Settings>) => void
+  reloadFromStorage: () => void
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null)
@@ -86,17 +88,30 @@ function applySettings(settings: Settings): void {
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(loadSettings)
+  // Recargar desde localStorage no debe reescribir clave: tras importar o borrar, el almacenamiento manda.
+  const persistRef = useRef(true)
 
   useEffect(() => {
     applySettings(settings)
-    saveSettings(settings)
+    if (persistRef.current) {
+      saveSettings(settings)
+    }
   }, [settings])
 
   const update = useCallback((patch: Partial<Settings>) => {
+    persistRef.current = true
     setSettings((current) => sanitizeSettings({ ...current, ...patch }))
   }, [])
 
-  const value = useMemo<SettingsContextValue>(() => ({ settings, update }), [settings, update])
+  const reloadFromStorage = useCallback(() => {
+    persistRef.current = false
+    setSettings(loadSettings())
+  }, [])
+
+  const value = useMemo<SettingsContextValue>(
+    () => ({ settings, update, reloadFromStorage }),
+    [settings, update, reloadFromStorage],
+  )
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
 }
