@@ -2,6 +2,7 @@ import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react
 import { AppDataProvider, useAppData } from './data/AppDataContext'
 import { HomePage } from './features/home/HomePage'
 import { Onboarding } from './features/onboarding/Onboarding'
+import { ProgressPage } from './features/progress/ProgressPage'
 import { SessionRunner } from './features/session/SessionRunner'
 import { SettingsProvider } from './features/settings/SettingsContext'
 
@@ -39,7 +40,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/sesion" element={<SessionRunner />} />
-      <Route path="/progreso" element={<SectionPending title="Progreso" />} />
+      <Route path="/progreso" element={<ProgressPage />} />
       <Route path="/libre" element={<SectionPending title="Práctica libre" />} />
       <Route path="/ajustes" element={<SectionPending title="Ajustes" />} />
       <Route path="/bienvenida" element={<Onboarding />} />
