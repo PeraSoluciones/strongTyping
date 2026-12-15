@@ -17,6 +17,7 @@ export type ExerciseProps = {
   onDone: (result: ExerciseResult) => void
   paused?: boolean
   onNeedMore?: () => string
+  hideKeyboard?: boolean
 }
 
 const NON_INTERCEPT_TAGS = new Set(['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'])
@@ -56,6 +57,7 @@ export function Exercise({
   onDone,
   paused = false,
   onNeedMore,
+  hideKeyboard = false,
 }: ExerciseProps) {
   const { settings } = useSettings()
   const durationMs = durationSec !== undefined ? durationSec * 1000 : null
@@ -257,10 +259,10 @@ export function Exercise({
         </p>
       )}
       <div className="exercise__guides">
-        {settings.showKeyboard && (
+        {!hideKeyboard && settings.showKeyboard && (
           <OnScreenKeyboard layout={settings.layout} nextChar={expected} />
         )}
-        {settings.showHands && <Hands finger={activeFinger} />}
+        {!hideKeyboard && settings.showHands && <Hands finger={activeFinger} />}
       </div>
     </section>
   )

@@ -1,6 +1,7 @@
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
-import { AppDataProvider } from './data/AppDataContext'
+import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { AppDataProvider, useAppData } from './data/AppDataContext'
 import { HomePage } from './features/home/HomePage'
+import { Onboarding } from './features/onboarding/Onboarding'
 import { SettingsProvider } from './features/settings/SettingsContext'
 
 const NAV_ITEMS = [
@@ -16,6 +17,32 @@ function SectionPending({ title }: { title: string }) {
       <h1 id="section-title">{title}</h1>
       <p className="page__note">Esta sección estará lista pronto.</p>
     </section>
+  )
+}
+
+// Mientras AppData carga no se pinta la ruta: evita mostrar Inicio antes de saber si hay perfil.
+function AppRoutes() {
+  const { ready, profile } = useAppData()
+  const { pathname } = useLocation()
+
+  if (!ready) {
+    return null
+  }
+
+  const onboarded = profile !== null && profile.onboarded
+  if (!onboarded && pathname !== '/bienvenida') {
+    return <Navigate to="/bienvenida" replace />
+  }
+
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/sesion" element={<SectionPending title="Sesión de hoy" />} />
+      <Route path="/progreso" element={<SectionPending title="Progreso" />} />
+      <Route path="/libre" element={<SectionPending title="Práctica libre" />} />
+      <Route path="/ajustes" element={<SectionPending title="Ajustes" />} />
+      <Route path="/bienvenida" element={<Onboarding />} />
+    </Routes>
   )
 }
 
@@ -41,14 +68,7 @@ export default function App() {
               </nav>
             </header>
             <main className="app-main">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/sesion" element={<SectionPending title="Sesión de hoy" />} />
-                <Route path="/progreso" element={<SectionPending title="Progreso" />} />
-                <Route path="/libre" element={<SectionPending title="Práctica libre" />} />
-                <Route path="/ajustes" element={<SectionPending title="Ajustes" />} />
-                <Route path="/bienvenida" element={<SectionPending title="Bienvenida" />} />
-              </Routes>
+              <AppRoutes />
             </main>
           </div>
         </HashRouter>

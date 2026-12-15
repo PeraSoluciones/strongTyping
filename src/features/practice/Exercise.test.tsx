@@ -143,6 +143,13 @@ describe('Exercise', () => {
     expect(document.querySelector('svg.hands')).toBeNull()
   })
 
+  it('oculta el teclado en pantalla y las manos cuando hideKeyboard está activo', () => {
+    renderExercise({ text: 'fj', hideKeyboard: true })
+
+    expect(screen.queryByRole('group', { name: 'Teclado en pantalla' })).toBeNull()
+    expect(document.querySelector('svg.hands')).toBeNull()
+  })
+
   it('no avanza el cursor con errores repetidos y registra cada pulsación', () => {
     const view = renderExercise({ text: 'f' })
 
